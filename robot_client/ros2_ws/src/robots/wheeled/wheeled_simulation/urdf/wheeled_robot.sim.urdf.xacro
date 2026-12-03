@@ -11,4 +11,16 @@
   <xacro:include filename="$(find wheeled_simulation)/urdf/wheeled_robot.ros2_control.xacro"/>
   <xacro:include filename="$(find wheeled_simulation)/urdf/wheeled_robot.gazebo_sensors.xacro"/>
 
+  <!-- 四轮滑移转向时，轮关节积分容易高估转角。导航使用 Gazebo 车体里程计。 -->
+  <gazebo>
+    <plugin filename="gz-sim-odometry-publisher-system"
+            name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame>
+      <robot_base_frame>base_footprint</robot_base_frame>
+      <odom_topic>/sim/odom</odom_topic>
+      <tf_topic>/sim/odom_tf</tf_topic>
+      <dimensions>2</dimensions>
+    </plugin>
+  </gazebo>
+
 </robot>

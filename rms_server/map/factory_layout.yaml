@@ -1,0 +1,55 @@
+map_id: factory_map
+frame_id: map
+
+# Polygon vertices are [x, y] in metres in the static factory map.
+zones:
+  STORAGE-NORTH:
+    name: 北侧货架区
+    type: storage
+    boundary: [[-7.05, 4.05], [4.15, 4.05], [4.15, 6.15], [-7.05, 6.15]]
+  CHARGE-NE:
+    name: 东北充电停车区
+    type: charging
+    boundary: [[7.301, 4.470], [8.651, 4.470], [8.651, 5.850], [7.301, 5.850]]
+
+# Each pose is [x, y, yaw] in metres and radians.
+stations:
+  ACCESS-A-EAST: {zone_id: STORAGE-NORTH, type: rack_access, pose: [-4.649, 4.490, 1.570796]}
+  ACCESS-B-C01: {zone_id: STORAGE-NORTH, type: rack_access, pose: [-2.299, 4.490, 1.570796]}
+  ACCESS-B-C02: {zone_id: STORAGE-NORTH, type: rack_access, pose: [-1.499, 4.490, 1.570796]}
+  ACCESS-B-C03: {zone_id: STORAGE-NORTH, type: rack_access, pose: [-0.699, 4.490, 1.570796]}
+  ACCESS-C-C01: {zone_id: STORAGE-NORTH, type: rack_access, pose: [1.701, 4.490, 1.570796]}
+  ACCESS-C-C02: {zone_id: STORAGE-NORTH, type: rack_access, pose: [2.501, 4.490, 1.570796]}
+  ACCESS-C-C03: {zone_id: STORAGE-NORTH, type: rack_access, pose: [3.301, 4.490, 1.570796]}
+  CHARGE-01: {zone_id: CHARGE-NE, type: charging, pose: [7.976, 5.040, 1.570796]}
+
+# Level numbers increase from the floor. Columns increase west to east.
+# Heights are the top surfaces of the shelf boards in factory_map.sdf.
+racks:
+  RACK-A:
+    fixture_id: rack_a
+    zone_id: STORAGE-NORTH
+    center: [-5.499, 5.615]
+    level_heights: [0.63, 1.19, 1.77]
+    columns:
+      - {x_offset: -0.8, station_id: ACCESS-A-EAST}
+      - {x_offset: 0.0, station_id: ACCESS-A-EAST}
+      - {x_offset: 0.8, station_id: ACCESS-A-EAST}
+  RACK-B:
+    fixture_id: rack_b
+    zone_id: STORAGE-NORTH
+    center: [-1.499, 5.615]
+    level_heights: [0.63, 1.19, 1.77]
+    columns:
+      - {x_offset: -0.8, station_id: ACCESS-B-C01}
+      - {x_offset: 0.0, station_id: ACCESS-B-C02}
+      - {x_offset: 0.8, station_id: ACCESS-B-C03}
+  RACK-C:
+    fixture_id: rack_c
+    zone_id: STORAGE-NORTH
+    center: [2.501, 5.615]
+    level_heights: [0.63, 1.19, 1.77]
+    columns:
+      - {x_offset: -0.8, station_id: ACCESS-C-C01}
+      - {x_offset: 0.0, station_id: ACCESS-C-C02}
+      - {x_offset: 0.8, station_id: ACCESS-C-C03}

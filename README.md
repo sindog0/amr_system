@@ -15,6 +15,10 @@ robot_client ──MQTT──▶ rms_server ──HTTP/WS──▶ rms_web
      └──── protocols ──────┴── (单一 schema 来源)
 ```
 
+## 本地浏览器监控
+
+见 [RMS 浏览器监控启动说明](rms_server/README.md)。
+
 ## 目录结构
 
 ```

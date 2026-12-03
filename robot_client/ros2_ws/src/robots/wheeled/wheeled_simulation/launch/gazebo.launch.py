@@ -143,12 +143,15 @@ def generate_launch_description():
             executable='parameter_bridge',
             arguments=[
                 '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
+                '/sim/odom@nav_msgs/msg/Odometry[gz.msgs.Odometry',
+                '/sim/odom_tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V',
                 '/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan',
                 '/camera/image@sensor_msgs/msg/Image[gz.msgs.Image',
                 # gz 相机传感器把内参发在 <topic>/camera_info，即 /camera/camera_info
                 '/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo',
                 '/imu@sensor_msgs/msg/Imu[gz.msgs.IMU',
             ],
+            remappings=[('/sim/odom_tf', '/tf')],
             parameters=[{'use_sim_time': True}],
             output='screen',
         ),

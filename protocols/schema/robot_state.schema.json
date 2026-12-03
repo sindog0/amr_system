@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Robot telemetry",
+  "type": "object",
+  "required": ["robot_id", "timestamp", "battery", "pose", "navigation"],
+  "properties": {
+    "robot_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "battery": {
+      "type": ["object", "null"],
+      "required": ["percentage", "voltage_v", "current_a", "status"],
+      "properties": {
+        "percentage": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "voltage_v": {"type": ["number", "null"]},
+        "current_a": {"type": ["number", "null"]},
+        "status": {"enum": ["unknown", "charging", "discharging", "not_charging", "full"]}
+      }
+    },
+    "pose": {
+      "type": ["object", "null"],
+      "required": ["frame_id", "x_m", "y_m", "yaw_rad"],
+      "properties": {
+        "frame_id": {"type": "string"},
+        "x_m": {"type": "number"},
+        "y_m": {"type": "number"},
+        "yaw_rad": {"type": "number"}
+      }
+    },
+    "navigation": {
+      "enum": ["unknown", "accepted", "executing", "canceling", "succeeded", "canceled", "aborted"]
+    }
+  }
+}

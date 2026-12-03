@@ -1,12 +1,14 @@
 import os
+import yaml
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, OpaqueFunction
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration
+from nav2_common.launch import RewrittenYaml
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 
-def generate_launch_description():
-    #获取功能包路径
-    simulation_dir = get_package_share_directory('factory_simulation')
-
+def localization_nodes(context):
     navigation_dir = get_package_share_directory('wheeled_navigation')
 
     map_file = os.path.join(
@@ -18,6 +20,14 @@ def generate_launch_description():
     amcl_config = os.path.join(
         navigation_dir, 'config', 'amcl.yaml'
         )
+
+    profile = LaunchConfiguration('amcl_overrides').perform(context)
+    if profile:
+        with open(profile, encoding='utf-8') as config:
+            amcl_config = RewrittenYaml(
+                source_file=amcl_config, param_rewrites=yaml.safe_load(config),
+                convert_types=True,
+            )
 
     rviz_config = os.path.join(
         navigation_dir, 'rviz', 'navigation.rviz'
@@ -70,9 +80,26 @@ def generate_launch_description():
         parameters=[{'use_sim_time': True}]
     )
 
-    return LaunchDescription([
+    stationary_localization = Node(
+        package='wheeled_navigation',
+        executable='stationary_localization',
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('stationary_updates')),
+        parameters=[{'use_sim_time': True, 'odom_topic': LaunchConfiguration('odom_topic')}],
+    )
+    return [
+        stationary_localization,
         map_server,
         amcl,
         lifecycle_manager,
         rviz_node
+    ]
+
+
+def generate_launch_description():
+    return LaunchDescription([
+        DeclareLaunchArgument('amcl_overrides', default_value=''),
+        DeclareLaunchArgument('stationary_updates', default_value='false'),
+        DeclareLaunchArgument('odom_topic', default_value='/odometry/filtered'),
+        OpaqueFunction(function=localization_nodes),
     ])

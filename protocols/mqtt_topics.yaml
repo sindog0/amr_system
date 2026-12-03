@@ -2,15 +2,18 @@
 version: 1
 qos:
   state: 1
+  connection: 1
   order: 2
   log: 0
+  camera_stream: 1
 topics:
   # 机器人 → RMS
   robot_state:      "rms/robot/{robot_id}/state"        # retained
   robot_connection: "rms/robot/{robot_id}/connection"   # online/offline LWT
   robot_visualization: "rms/robot/{robot_id}/visualization"
+  robot_camera_stream: "rms/robot/{robot_id}/camera/stream"  # retained descriptor
   robot_log:        "rms/robot/{robot_id}/log"
   # RMS → 机器人
   order:            "rms/robot/{robot_id}/order"
-  order_ack:        "rms/robot/{robot_id}/order/ack"
+  order_ack:        "rms/robot/{robot_id}/order/ack"  # QoS 1, acknowledgement and execution feedback
   instant_action:   "rms/robot/{robot_id}/instant_action"

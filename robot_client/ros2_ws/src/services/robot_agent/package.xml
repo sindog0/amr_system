@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>robot_agent</name>
+  <version>0.1.0</version>
+  <description>ROS 2 telemetry gateway for RMS over MQTT.</description>
+  <maintainer email="todo@todo.todo">robot_system</maintainer>
+  <license>TODO</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <build_depend>pkg-config</build_depend>
+  <depend>rclcpp</depend>
+  <depend>robot_task_client</depend>
+  <depend>libmosquitto-dev</depend>
+  <depend>nlohmann-json-dev</depend>
+  <depend>action_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>tf2_ros</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

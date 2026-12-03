@@ -135,8 +135,107 @@ def rect_to_pose(rect, width, height, resolution, origin):
     return x, y, ncols * resolution, nrows * resolution
 
 
+def add_factory_interior(add, width, height, resolution, origin):
+    """Add finishes outside the lidar scan plane without adding collisions."""
+    size_x, size_y = width * resolution, height * resolution
+    x_mid = origin[0] + size_x / 2
+    y_mid = origin[1] + size_y / 2
+
+    def box(name, pose, size, color, emissive=False):
+        x, y, z = pose
+        sx, sy, sz = size
+        add(f'        <visual name="{name}">')
+        add(f'          <pose>{x:.3f} {y:.3f} {z:.3f} 0 0 0</pose>')
+        add(f'          <geometry><box><size>{sx:.3f} {sy:.3f} {sz:.3f}</size></box></geometry>')
+        add(f'          <material><ambient>{color}</ambient><diffuse>{color}</diffuse>')
+        if emissive:
+            add(f'            <emissive>{color}</emissive>')
+        add('          </material>')
+        add('        </visual>')
+
+    add('    <model name="factory_interior">')
+    add('      <static>true</static><link name="finishes">')
+    for index, x in enumerate((x_mid - 0.85, x_mid + 0.85)):
+        box(f'aisle_line_{index}', (x, y_mid, 0.002), (0.06, size_y * 0.82, 0.002),
+            '0.94 0.66 0.08 1')
+    for index in range(10):
+        box(f'crosswalk_{index}', (x_mid - 0.68 + index * 0.15, y_mid + 1.4, 0.003),
+            (0.07, 0.72, 0.002), '0.83 0.85 0.81 1')
+
+    for index in range(6):
+        y = origin[1] + (index + 0.5) * size_y / 6
+        box(f'roof_beam_{index}', (x_mid, y, 3.28), (size_x, 0.16, 0.29),
+            '0.15 0.19 0.23 1')
+        for bay in range(3):
+            x = origin[0] + (bay + 0.5) * size_x / 3
+            box(f'light_housing_{index}_{bay}', (x, y, 3.08), (2.0, 0.32, 0.12),
+                '0.22 0.24 0.25 1')
+            box(f'light_diffuser_{index}_{bay}', (x, y, 3.007), (1.88, 0.23, 0.025),
+                '0.85 0.88 0.91 1', emissive=True)
+    for index, x in enumerate((x_mid - size_x * 0.32, x_mid + size_x * 0.32)):
+        box(f'overhead_service_tray_{index}', (x, y_mid, 2.72), (0.24, size_y, 0.10),
+            '0.54 0.19 0.08 1')
+    add('      </link>')
+    add('    </model>')
+
+    for index in range(3):
+        y = origin[1] + (index + 0.5) * size_y / 3
+        add(f'    <light name="bay_light_{index}" type="point">')
+        add(f'      <pose>{x_mid:.3f} {y:.3f} 2.95 0 0 0</pose>')
+        add('      <diffuse>0.62 0.65 0.70 1</diffuse>')
+        add('      <specular>0.20 0.21 0.23 1</specular>')
+        add('      <cast_shadows>false</cast_shadows>')
+        add('      <attenuation><range>12</range><constant>0.55</constant>'
+            '<linear>0.08</linear><quadratic>0.03</quadratic></attenuation>')
+        add('    </light>')
+
+
+def add_factory_fixtures(add, fixtures):
+    for name, kind, (x, y, width, depth) in fixtures:
+        add(f'    <model name="{name}">')
+        add('      <static>true</static>')
+        add(f'      <pose>{x:.4f} {y:.4f} 0 0 0 0</pose>')
+        add('      <link name="fixture">')
+
+        def box(tag, label, position, size, color=None):
+            pose = ' '.join(f'{value:.4f}' for value in position)
+            dimensions = ' '.join(f'{value:.4f}' for value in size)
+            add(f'        <{tag} name="{label}">')
+            add(f'          <pose>{pose} 0 0 0</pose>')
+            add(f'          <geometry><box><size>{dimensions}</size></box></geometry>')
+            if color:
+                add(f'          <material><ambient>{color}</ambient><diffuse>{color}</diffuse></material>')
+            add(f'        </{tag}>')
+
+        if kind == 'rack':
+            # Solid kick plate covers the scan height; the bays above it stay visibly open.
+            box('collision', 'footprint', (0, 0, 0.9), (width, depth, 1.8))
+            box('visual', 'kick_plate', (0, 0, 0.16), (width, depth, 0.32), '0.15 0.20 0.27 1')
+            for index, z in enumerate((0.60, 1.16, 1.74)):
+                box('visual', f'shelf_{index}', (0, 0, z), (width, depth, 0.06), '0.91 0.42 0.08 1')
+            for end, px in enumerate((-width / 2 + 0.025, width / 2 - 0.025)):
+                for side, py in enumerate((-depth / 2 + 0.025, depth / 2 - 0.025)):
+                    box('visual', f'upright_{end}_{side}', (px, py, 1.045),
+                        (0.05, 0.05, 1.51), '0.12 0.25 0.42 1')
+            for index, px in enumerate((-0.76, -0.22, 0.52)):
+                box('visual', f'carton_{index}', (px, 0, 0.76 + 0.56 * (index % 2)),
+                    (0.35, 0.34, 0.26), '0.64 0.44 0.25 1')
+        else:
+            box('collision', 'footprint', (0, 0, 0.5), (width, depth, 1.0))
+            box('visual', 'charger_cabinet', (0, 0, 0.5), (width, depth, 1.0), '0.12 0.35 0.30 1')
+            box('visual', 'indicator_panel', (0, -depth / 2 - 0.005, 0.79),
+                (0.36, 0.01, 0.18), '0.30 0.85 0.48 1')
+            box('visual', 'parking_bay', (0, -0.88, 0.004),
+                (1.35, 1.38, 0.002), '0.16 0.42 0.32 1')
+            for index, px in enumerate((-0.66, 0.66)):
+                box('visual', f'bay_edge_{index}', (px, -0.88, 0.006),
+                    (0.045, 1.38, 0.002), '0.93 0.79 0.24 1')
+        add('      </link>')
+        add('    </model>')
+
+
 def render_world(world_name, rectangles, width, height, resolution, origin,
-                 wall_height, map_yaml, source_rel):
+                 wall_height, map_yaml, source_rel, factory_interior=False, fixtures=()):
     lines = []
     add = lines.append
 
@@ -168,6 +267,10 @@ def render_world(world_name, rectangles, width, height, resolution, origin,
     add('    </plugin>')
     add('    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>')
     add('')
+    if factory_interior:
+        add('    <scene><ambient>0.42 0.42 0.42 1</ambient></scene>')
+        add_factory_interior(add, width, height, resolution, origin)
+
     add('    <light type="directional" name="sun">')
     add('      <cast_shadows>true</cast_shadows>')
     add('      <pose>0 0 10 0 0 0</pose>')
@@ -188,8 +291,12 @@ def render_world(world_name, rectangles, width, height, resolution, origin,
     add('        </collision>')
     add('        <visual name="visual">')
     add('          <geometry><plane><normal>0 0 1</normal><size>100 100</size></plane></geometry>')
-    add('          <material><ambient>0.8 0.8 0.8 1</ambient>'
-        '<diffuse>0.8 0.8 0.8 1</diffuse><specular>0.8 0.8 0.8 1</specular></material>')
+    if factory_interior:
+        add('          <material><ambient>0.36 0.38 0.39 1</ambient>'
+            '<diffuse>0.36 0.38 0.39 1</diffuse><specular>0.14 0.14 0.14 1</specular></material>')
+    else:
+        add('          <material><ambient>0.8 0.8 0.8 1</ambient>'
+            '<diffuse>0.8 0.8 0.8 1</diffuse><specular>0.8 0.8 0.8 1</specular></material>')
     add('        </visual>')
     add('      </link>')
     add('    </model>')
@@ -210,14 +317,18 @@ def render_world(world_name, rectangles, width, height, resolution, origin,
         add(f'          <pose>{x:.4f} {y:.4f} {z:.4f} 0 0 0</pose>')
         add(f'          <geometry><box><size>{sx:.4f} {sy:.4f} {wall_height:.4f}</size></box></geometry>')
         add('          <material>')
-        add('            <ambient>0.6 0.6 0.6 1</ambient>')
-        add('            <diffuse>0.6 0.6 0.6 1</diffuse>')
+        color = '0.6 0.6 0.6 1'
+        if factory_interior:
+            color = '0.30 0.43 0.51 1' if abs(x - origin[0] - width * resolution / 2) < 6 else '0.64 0.65 0.63 1'
+        add(f'            <ambient>{color}</ambient>')
+        add(f'            <diffuse>{color}</diffuse>')
         add('          </material>')
         add('        </visual>')
 
     add('      </link>')
     add('    </model>')
     add('')
+    add_factory_fixtures(add, fixtures)
     add('  </world>')
     add('</sdf>')
     return '\n'.join(lines) + '\n'
@@ -238,6 +349,8 @@ def main():
     parser.add_argument('--output',
                         default=os.path.join(pkg_dir, 'worlds', 'factory_map.sdf'))
     parser.add_argument('--world-name', default='factory_map')
+    parser.add_argument('--factory-interior', action='store_true',
+                        help='加入厂房灯具、钢梁和地面标线')
     parser.add_argument('--wall-height', type=float, default=1.5,
                         help='墙体高度（米）')
     parser.add_argument('--unknown', choices=['free', 'wall'], default='free',
@@ -265,12 +378,24 @@ def main():
                          occupied_thresh, free_thresh,
                          unknown_as_wall=(args.unknown == 'wall'))
     occupied_count = sum(sum(row) for row in grid)
+    fixtures = []
+    for name, fixture in meta.get('factory_fixtures', {}).items():
+        row, col, rows, cols = fixture['cells']
+        if not (0 <= row < row + rows <= height and 0 <= col < col + cols <= width):
+            raise ValueError(f'设施 {name} 超出地图')
+        for r in range(row, row + rows):
+            for c in range(col, col + cols):
+                if not grid[r][c]:
+                    raise ValueError(f'设施 {name} 的地图占用格缺失或重叠')
+                grid[r][c] = False
+        rect = (row, row + rows - 1, col, col + cols - 1)
+        fixtures.append((name, fixture['type'], rect_to_pose(rect, width, height, resolution, origin)))
     rectangles = merge_rectangles(grid, width, height)
 
     source_rel = os.path.relpath(args.map_yaml, pkg_dir)
     text = render_world(args.world_name, rectangles, width, height,
                         resolution, origin, args.wall_height,
-                        args.map_yaml, source_rel)
+                        args.map_yaml, source_rel, args.factory_interior, fixtures)
 
     os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
     with open(args.output, 'w') as f:
@@ -278,7 +403,7 @@ def main():
 
     print(f'地图: {width}x{height} px @ {resolution} m/px '
           f'-> {width * resolution:.2f} x {height * resolution:.2f} m')
-    print(f'占据像素: {occupied_count}，合并为 {len(rectangles)} 个墙体盒子')
+    print(f'占据像素: {occupied_count}，合并为 {len(rectangles)} 个墙体盒子和 {len(fixtures)} 个设施')
     print(f'已生成: {args.output}')
 
 

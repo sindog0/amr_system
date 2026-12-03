@@ -4,7 +4,7 @@
 #   1. controller_manager.ros__parameters: 更新频率 + 要加载哪些控制器及其类型
 #   2. <controller>.ros__parameters:        每个控制器自己的参数
 #   3. 控制器激活后：joint_state_broadcaster 发布 /joint_states；
-#      diff_drive_controller 订阅 ~/cmd_vel（TwistStamped）、发布 ~/odom 和 odom->base_footprint 的 TF
+#      diff_drive_controller 订阅 ~/cmd_vel（TwistStamped）、发布 ~/odom 供诊断
 controller_manager:
   ros__parameters:
     update_rate: 100          # Hz，越小越省算力，越大控制越细
@@ -29,7 +29,8 @@ diff_drive_controller:
 
     base_frame_id: base_footprint
     odom_frame_id: odom
-    enable_odom_tf: true
+    enable_odom_tf: false  # 由 EKF 或 Gazebo 车体里程计提供 TF
+    twist_covariance_diagonal: [0.01, 0.0, 0.0, 0.0, 0.0, 0.0]
     position_feedback: true   # 用关节反馈算里程计（false 则用指令推算）
     publish_rate: 50.0
     cmd_vel_timeout: 0.5      # 0.5 s 没收到速度就停

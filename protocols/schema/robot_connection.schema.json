@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Robot MQTT connection",
+  "type": "object",
+  "required": ["robot_id", "online"],
+  "properties": {
+    "robot_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "online": {"type": "boolean"}
+  }
+}

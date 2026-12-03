@@ -1,0 +1,5 @@
+string task_id
+---
+bool accepted
+string reason
+robot_task_client/TaskStatus status

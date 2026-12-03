@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>厂区监控运维看板 · RMS</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/src/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <i class="brand-mark" aria-hidden="true"></i>
+      <span><strong>厂区监控运维看板</strong><small>RMS / FACTORY OPERATIONS</small></span>
+    </a>
+    <div class="top-status">
+      <div class="online-count"><span>在线</span> <strong id="online-count">0 / 0</strong></div>
+      <time id="clock"></time>
+      <div id="connection" role="status">连接中</div>
+    </div>
+  </header>
+
+  <section class="event-feed" aria-label="运行动态">
+    <h2><i aria-hidden="true"></i>运行动态</h2>
+    <ul id="events"><li>等待机器人状态</li></ul>
+  </section>
+
+  <main>
+    <aside class="panel fleet">
+      <div class="panel-header"><h1>机器人列表</h1><span>FLEET</span></div>
+      <div id="robots" aria-label="机器人列表"></div>
+      <p id="empty">等待机器人上线</p>
+    </aside>
+
+    <section class="workspace" aria-label="机器人状态">
+      <section class="panel overview">
+        <div class="panel-header">
+          <h2>机器人详情 <span class="divider">/</span> <strong id="robot-id">—</strong></h2>
+          <strong class="state-badge" id="online">未知</strong>
+        </div>
+        <div class="overview-content">
+          <div class="battery-block">
+            <div class="battery-ring" id="battery-ring">
+              <div><strong id="battery">—</strong><span>剩余电量</span></div>
+            </div>
+            <span id="battery-status" class="battery-caption"></span>
+          </div>
+          <div class="metrics">
+            <div><span>导航状态</span><strong id="navigation">—</strong></div>
+            <div><span>地图坐标 X / Y</span><strong id="coordinates">—</strong></div>
+            <div><span>车身朝向</span><strong id="heading">—</strong></div>
+            <div><span>电池电压</span><strong id="voltage">—</strong></div>
+            <div><span>电池电流</span><strong id="current">—</strong></div>
+            <div><span>最近上报</span><strong id="updated">—</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel commands" aria-label="导航指令">
+        <div class="panel-header"><h2>导航指令</h2><span id="order-heartbeat">等待心跳</span></div>
+        <form id="order-form">
+          <label for="order-target">目的地</label>
+          <select id="order-target" required><option value="">选择站点或货位</option></select>
+          <button id="order-submit" type="submit" disabled>发送导航</button>
+        </form>
+        <p id="order-status" role="status">暂无指令</p>
+      </section>
+
+      <div class="panels">
+        <section class="panel camera-panel">
+          <div class="panel-header">
+            <h2>车载摄像头 <span class="divider">/</span> <span>CAMERA</span></h2>
+            <button id="video-toggle" disabled>打开画面</button>
+          </div>
+          <div class="video-container">
+            <p id="video-status">等待已配置摄像头的机器人上线</p>
+            <img id="video" alt="车载摄像头实时画面" hidden>
+          </div>
+          <p class="panel-footer"><span id="camera-source">车载相机</span><span>RTSP → MJPEG</span></p>
+        </section>
+        <section class="panel tracking-panel">
+          <div class="panel-header">
+            <h2>位置追踪 <span class="divider">/</span> <span>TRACKING</span></h2>
+            <span>预置地图 · 定位模式</span>
+          </div>
+          <div class="map-container">
+            <canvas id="map" aria-label="预置工厂地图与机器人位置"></canvas>
+          </div>
+          <p class="panel-footer"><span id="pose">等待位姿</span><span>MAP FRAME</span></p>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

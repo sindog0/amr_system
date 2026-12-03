@@ -1,0 +1,84 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="abot_with_arm">
+  <xacro:include filename="$(find wheeled_simulation)/urdf/wheeled_robot.sim.urdf.xacro"/>
+
+  <!-- Lightweight mock-up. Dimensions and inertia are simulation placeholders. -->
+  <material name="arm_blue"><color rgba="0.16 0.41 0.60 1"/></material>
+  <material name="arm_dark"><color rgba="0.18 0.22 0.27 1"/></material>
+
+  <xacro:macro name="arm_box" params="name sx sy sz z mass material">
+    <link name="${name}">
+      <inertial>
+        <origin xyz="0 0 ${z}"/>
+        <mass value="${mass}"/>
+        <inertia ixx="${mass * (sy*sy + sz*sz)/12.0}" ixy="0" ixz="0"
+                 iyy="${mass * (sx*sx + sz*sz)/12.0}" iyz="0"
+                 izz="${mass * (sx*sx + sy*sy)/12.0}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 ${z}"/>
+        <geometry><box size="${sx} ${sy} ${sz}"/></geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${z}"/>
+        <geometry><box size="${sx} ${sy} ${sz}"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="arm_hinge" params="name parent child z axis lower upper">
+    <joint name="${name}" type="revolute">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="0 0 ${z}"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${lower}" upper="${upper}" effort="6" velocity="0.7"/>
+      <dynamics damping="0.15"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:arm_box name="arm_mount" sx="0.10" sy="0.10" sz="0.055" z="0.0275" mass="0.10" material="arm_dark"/>
+  <joint name="arm_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="arm_mount"/>
+    <origin xyz="-0.075 0 0.205"/>
+  </joint>
+
+  <xacro:arm_box name="arm_turret" sx="0.075" sy="0.075" sz="0.05" z="0.025" mass="0.07" material="arm_dark"/>
+  <xacro:arm_box name="arm_upper" sx="0.047" sy="0.047" sz="0.20" z="0.10" mass="0.09" material="arm_blue"/>
+  <xacro:arm_box name="arm_forearm" sx="0.039" sy="0.039" sz="0.18" z="0.09" mass="0.065" material="arm_blue"/>
+  <xacro:arm_box name="arm_tool" sx="0.075" sy="0.045" sz="0.036" z="0.018" mass="0.035" material="arm_dark"/>
+
+  <xacro:arm_hinge name="arm_yaw_joint" parent="arm_mount" child="arm_turret" z="0.055" axis="0 0 1" lower="-3.14" upper="3.14"/>
+  <xacro:arm_hinge name="arm_shoulder_joint" parent="arm_turret" child="arm_upper" z="0.05" axis="0 1 0" lower="-1.50" upper="1.50"/>
+  <xacro:arm_hinge name="arm_elbow_joint" parent="arm_upper" child="arm_forearm" z="0.20" axis="0 1 0" lower="-1.65" upper="1.65"/>
+  <xacro:arm_hinge name="arm_wrist_joint" parent="arm_forearm" child="arm_tool" z="0.18" axis="0 1 0" lower="-1.65" upper="1.65"/>
+
+  <xacro:macro name="arm_finger" params="side x">
+    <xacro:arm_box name="arm_finger_${side}" sx="0.012" sy="0.035" sz="0.05" z="0.025" mass="0.012" material="arm_dark"/>
+    <joint name="arm_finger_${side}_joint" type="fixed">
+      <parent link="arm_tool"/>
+      <child link="arm_finger_${side}"/>
+      <origin xyz="${x} 0 0.036"/>
+    </joint>
+  </xacro:macro>
+  <xacro:arm_finger side="left" x="0.030"/>
+  <xacro:arm_finger side="right" x="-0.030"/>
+
+  <!-- Reuse the existing Gazebo controller manager with separate arm interfaces. -->
+  <xacro:macro name="arm_control_joint" params="name">
+    <joint name="${name}">
+      <command_interface name="position"/>
+      <state_interface name="position"><param name="initial_value">0.0</param></state_interface>
+      <state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+  <ros2_control name="ArmSimSystem" type="system">
+    <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
+    <xacro:arm_control_joint name="arm_yaw_joint"/>
+    <xacro:arm_control_joint name="arm_shoulder_joint"/>
+    <xacro:arm_control_joint name="arm_elbow_joint"/>
+    <xacro:arm_control_joint name="arm_wrist_joint"/>
+  </ros2_control>
+</robot>

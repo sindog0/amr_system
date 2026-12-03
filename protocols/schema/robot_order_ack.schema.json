@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["robot_id", "order_id", "status", "reason", "timestamp"],
+  "properties": {
+    "robot_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "order_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "status": {"enum": ["accepted", "executing", "succeeded", "failed", "rejected", "canceled"]},
+    "reason": {"type": "string"},
+    "timestamp": {"type": "string", "format": "date-time"}
+  }
+}

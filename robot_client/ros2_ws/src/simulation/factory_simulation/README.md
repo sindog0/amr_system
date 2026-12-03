@@ -88,3 +88,112 @@ ros2 launch factory_simulation factory_simulation.launch.py x:=2.0 y:=-1.0 yaw:=
   yaw≠0，脚本会告警，需要先扩展坐标变换。
 - 地图与 Nav2 的 `map_server` 用同一份 yaml；接 Nav2 时把
   `maps/factory_map.yaml` 传给 map_server 即可。
+
+## 车载相机 RTSP
+
+在 Ubuntu 上先安装视频依赖，再构建更新后的轮式仿真包：
+
+```bash
+sudo apt install pkg-config libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+  libgstrtspserver-1.0-dev gstreamer1.0-plugins-ugly
+cd robot_client/ros2_ws
+colcon build --symlink-install --packages-select wheeled_simulation factory_simulation
+```
+
+从仓库根目录启动仿真。RTSP 服务默认监听本机，后台与仿真分机部署时，
+通过 `camera_rtsp_address:=0.0.0.0` 开放监听，并在后台 URL 中填写仿真主机地址。
+
+```bash
+./robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh camera_rtsp_address:=0.0.0.0
+```
+
+后台用 RTSP 客户端打开 `rtsp://<仿真主机IP>:8555/camera`。流使用 H.264
+编码与 RTP 封装，客户端可选择 RTP over RTSP/TCP。用 VLC 的「打开网络串流」
+也可以直接查看；浏览器后台页面需要由服务端将 RTSP 转成浏览器支持的媒体流。
+
+ROS 2 图像输入为 `/camera/image_raw`。可用 `camera_rtsp_port:=8556` 修改端口，
+用 `camera_rtsp:=false` 关闭 RTSP 服务。
+
+### 用 MQTT 发现摄像头
+
+C++ 节点 `camera_rtsp` 负责视频。机器人侧的 RMS/MQTT 网关负责发布流描述，
+后台先通过 MQTT 获取地址，再用 RTSP 拉流。视频帧走 RTP。主题在仓库的
+`protocols/mqtt_topics.yaml` 中定义为 `rms/robot/{robot_id}/camera/stream`，
+使用 QoS 1 和 retained。网关应填后台能访问的主机地址，并结合已有的
+`rms/robot/{robot_id}/connection` 在线状态判断是否打开视频。停用摄像头时，
+网关可以发布空的 retained 消息清除描述。
+
+仓库目前没有运行中的 RMS/MQTT 网关。已有 broker 时，可以分别用 MQTT 5
+命令行客户端验证后台订阅和机器人侧发布。下面的 IP 和机器人 ID 是示例：
+
+```bash
+# 后台订阅
+mosquitto_sub -V mqttv5 -h BROKER_HOST -q 1 -t 'rms/robot/+/camera/stream'
+
+# 机器人侧发布流描述
+mosquitto_pub -V mqttv5 -h BROKER_HOST -q 1 -r \
+  -t 'rms/robot/factory-amr-01/camera/stream' \
+  -m '{"url":"rtsp://192.0.2.10:8555/camera","codec":"h264","transport":"rtp"}'
+```
+
+## 重新生成厂房场景
+
+默认工厂世界的碰撞体来自导航地图，厂房梁、灯具和地面标线由生成器添加为视觉对象。
+从仓库根目录重新生成：
+
+```bash
+python3 robot_client/ros2_ws/src/simulation/factory_simulation/scripts/map_to_world.py --factory-interior
+```
+
+## 前沿探索建图
+
+先在 `robot_client/ros2_ws` 中加载 ROS 2 环境并运行
+`colcon build --symlink-install --packages-select wheeled_navigation`。
+再从仓库根目录启动。探索会在 Nav2 和 SLAM 地图就绪后自动向底盘发送导航目标。
+
+```bash
+SIM_EXPLORE=true SIM_EXPLORE_SAVE_PATH="$PWD/explored_factory" \
+  ./robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh camera_rtsp:=false
+```
+
+探索模式用 SLAM Toolbox 发布动态 `/map` 和 `map → odom`。EKF 继续发布
+`odom → base_footprint`，Nav2 执行探索节点提交的目标。RViz 用于观察地图扩展，
+探索期间应避免同时用 Nav2 Goal 手动发送目标。
+探索节点在 SLAM 地图上识别前沿，再从 Nav2 获取全局代价地图，以距离和栅格代价
+的累计值选目标。未知、致命和内切障碍格不可通过，贴近障碍的可通行格会增加代价。
+
+
+当没有可用前沿时，节点通过 Nav2 地图写盘接口保存最近收到的 SLAM 地图。保存路径是文件名前缀，
+父目录需已存在，会生成 `.pgm` 和 `.yaml`。如果剩余前沿都无法导航，保存的是
+当前已探索地图，仍可能包含未知区域。探索节点结束后可在 RViz 继续查看地图。
+默认启动模式仍用于既有地图的 AMCL 定位。
+
+## 仿真电池
+
+仿真启动后，`/battery_state` 以 1 Hz 发布 `sensor_msgs/msg/BatteryState`。
+`percentage` 为 0 到 1，`charge` 和 `capacity` 单位是 Ah。电池模型使用仿真时间，
+默认容量 20 Ah、标称电压 24 V，待机电流 0.6 A，行驶或转动时 3 A。
+
+从仓库根目录启动时，可用 `battery_initial_percentage:=0.4` 从 40% 电量开始。
+查看一次最新电量：
+
+```bash
+ros2 topic echo /battery_state --once --field percentage --qos-durability transient_local
+```
+
+## 车载机械臂仿真
+
+从仓库根目录运行：
+
+```bash
+SIM_WITH_ARM=true ./robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh
+```
+
+机械臂版通过 `wheeled_arm_simulation.launch.py` 加载
+`wheeled_robot_with_arm.sim.urdf.xacro`，并启动独立的 `arm_controller`。
+它复用原底盘、轮控和传感器。普通仿真使用同一个脚本，不设置 `SIM_WITH_ARM`。
+切换模型前先结束上一次仿真。
+
+机械臂提供四个位置关节，可通过
+`/arm_controller/follow_joint_trajectory` 发送仿真关节轨迹。
+夹爪目前为固定模型，尚未加入抓取动作或 MoveIt 规划。

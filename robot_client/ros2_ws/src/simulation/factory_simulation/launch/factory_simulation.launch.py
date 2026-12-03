@@ -70,6 +70,13 @@ def generate_launch_description():
         description='Gazobo world file'
     )
 
+    world_name = LaunchConfiguration('world_name')
+    declare_world_name = DeclareLaunchArgument(
+        'world_name', default_value='factory_map',
+        description='Name of the SDF world used by the Gazebo clock topic',
+    )
+    world_clock = ['/world/', world_name, '/clock']
+
     #4 启动gazebo
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -92,12 +99,14 @@ def generate_launch_description():
         name='clock_bridge',
         output='screen',
         arguments=[
-            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'
-        ]
+            [*world_clock, '@rosgraph_msgs/msg/Clock[gz.msgs.Clock']
+        ],
+        remappings=[(world_clock, '/clock')],
     )
 
     return LaunchDescription([
         declare_world,
+        declare_world_name,
         gazebo,
         clock_bridge
     ])

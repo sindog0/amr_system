@@ -7,7 +7,26 @@ endif()
 
 # find dependencies 
 
+find_package(ament_cmake REQUIRED)
 find_package(nav2_bringup REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_action REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(nav2_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(nav2_map_server REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+
+add_executable(frontier_explorer src/frontier_explorer.cpp)
+target_compile_features(frontier_explorer PRIVATE cxx_std_17)
+ament_target_dependencies(frontier_explorer rclcpp rclcpp_action geometry_msgs nav2_msgs nav_msgs nav2_map_server tf2 tf2_ros)
+add_executable(stationary_localization src/stationary_localization.cpp)
+target_compile_features(stationary_localization PRIVATE cxx_std_17)
+ament_target_dependencies(stationary_localization rclcpp geometry_msgs nav_msgs sensor_msgs std_srvs tf2 tf2_ros)
+install(TARGETS frontier_explorer stationary_localization DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

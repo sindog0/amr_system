@@ -12,6 +12,12 @@
   <license>TODO</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <build_depend>pkg-config</build_depend>
+  <depend>rclcpp</depend>
+  <depend>libgstreamer1.0-dev</depend>
+  <depend>libgstreamer-plugins-base1.0-dev</depend>
+  <depend>libgstrtspserver-1.0-dev</depend>
+  <exec_depend>gstreamer1.0-plugins-ugly</exec_depend>
 
   <!-- 项目内唯一允许的平台依赖（见 docs/dependency-rules.md） -->
   <exec_depend>wheeled_description</exec_depend>
@@ -29,9 +35,12 @@
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>joint_state_broadcaster</exec_depend>
   <exec_depend>diff_drive_controller</exec_depend>
-  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>joint_trajectory_controller</exec_depend>
+  <depend>sensor_msgs</depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["robot_id", "order_id", "type", "station_id", "target", "expires_at_ms"],
+  "properties": {
+    "robot_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
+    "order_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "type": {"const": "navigate"},
+    "station_id": {"type": "string", "minLength": 1},
+    "slot_id": {"type": "string", "minLength": 1},
+    "expires_at_ms": {"type": "integer", "minimum": 0},
+    "target": {
+      "type": "object",
+      "required": ["frame_id", "x_m", "y_m", "yaw_rad"],
+      "properties": {
+        "frame_id": {"const": "map"},
+        "x_m": {"type": "number"},
+        "y_m": {"type": "number"},
+        "yaw_rad": {"type": "number"}
+      }
+    }
+  }
+}

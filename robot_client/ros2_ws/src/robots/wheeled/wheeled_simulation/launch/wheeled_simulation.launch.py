@@ -6,6 +6,7 @@ from launch.actions import (
     EmitEvent
 )
 
+from launch.conditions import IfCondition, UnlessCondition
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
 from launch.substitutions import(
@@ -34,6 +35,46 @@ def generate_launch_description():
         simulation_share,
         'config',
         'bridge.yaml'
+    )
+
+    use_ekf = LaunchConfiguration('use_ekf')
+    declare_use_ekf = DeclareLaunchArgument(
+        'use_ekf',
+        default_value='true',
+        choices=['true', 'false'],
+        description='Fuse wheel odometry and IMU. False uses Gazebo odometry TF.'
+    )
+
+    camera_rtsp_args = [
+        DeclareLaunchArgument('camera_rtsp', default_value='true'),
+        DeclareLaunchArgument('camera_rtsp_address', default_value='127.0.0.1'),
+        DeclareLaunchArgument('camera_rtsp_port', default_value='8555'),
+    ]
+    camera_stream = Node(
+        package='wheeled_simulation',
+        executable='camera_rtsp',
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('camera_rtsp')),
+        parameters=[{
+            'address': ParameterValue(LaunchConfiguration('camera_rtsp_address'), value_type=str),
+            'port': ParameterValue(LaunchConfiguration('camera_rtsp_port'), value_type=int),
+        }],
+    )
+
+    initial_battery = DeclareLaunchArgument(
+        'battery_initial_percentage', default_value='1.0',
+        description='Initial simulated battery state of charge, from 0.0 to 1.0.',
+    )
+    battery = Node(
+        package='wheeled_simulation',
+        executable='sim_battery.py',
+        output='screen',
+        parameters=[{
+            'use_sim_time': True,
+            'initial_percentage': ParameterValue(
+                LaunchConfiguration('battery_initial_percentage'), value_type=float
+            ),
+        }],
     )
 
     model = LaunchConfiguration('model')
@@ -115,6 +156,25 @@ def generate_launch_description():
         }]
     )
 
+
+    ekf = Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_filter_node',
+        output='screen',
+        parameters=[os.path.join(simulation_share, 'config', 'ekf.yaml')],
+        condition=IfCondition(use_ekf),
+    )
+
+    gazebo_odometry_tf = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        name='gazebo_odometry_tf_bridge',
+        arguments=['/sim/odom_tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V'],
+        remappings=[('/sim/odom_tf', '/tf')],
+        output='screen',
+        condition=UnlessCondition(use_ekf),
+    )
 
     #7 将机器人生成到gazebo
     spawn_robot = Node(
@@ -206,6 +266,9 @@ def generate_launch_description():
     return LaunchDescription([
         declare_model,
         declare_world_name,
+        declare_use_ekf,
+        *camera_rtsp_args,
+        initial_battery,
         declare_spawn_x,
         declare_spawn_y,
         declare_spawn_z,
@@ -214,6 +277,10 @@ def generate_launch_description():
         robot_state_publisher,
 
         sensor_bridge,
+        camera_stream,
+        battery,
+        ekf,
+        gazebo_odometry_tf,
 
         spawn_event,
         joint_state_event,

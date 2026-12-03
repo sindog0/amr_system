@@ -5,3 +5,9 @@ origin: [-10.049, -7.160, 0]
 negate: 0
 occupied_thresh: 0.65
 free_thresh: 0.196
+# 设施占用矩形：[起始行, 起始列, 行数, 列数]，行从图像顶部开始。
+factory_fixtures:
+  rack_a: {type: rack, cells: [25, 67, 11, 48]}
+  rack_b: {type: rack, cells: [25, 147, 11, 48]}
+  rack_c: {type: rack, cells: [25, 227, 11, 48]}
+  charging_station: {type: charger, cells: [19, 352, 6, 17]}
