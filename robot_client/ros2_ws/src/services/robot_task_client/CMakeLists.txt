@@ -10,14 +10,11 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_action REQUIRED)
 find_package(nav2_msgs REQUIRED)
-find_package(rosidl_default_generators REQUIRED)
-
-rosidl_generate_interfaces(${PROJECT_NAME}
-  "msg/TaskStatus.msg"
-  "srv/SubmitTask.srv"
-  "srv/CancelTask.srv"
-)
-ament_export_dependencies(rosidl_default_runtime)
+find_package(robot_interfaces REQUIRED)
+find_package(control_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(moveit_ros_planning_interface REQUIRED)
+find_package(moveit_msgs REQUIRED)
 
 add_executable(nav_goal_client src/nav_goal_client.cpp)
 target_include_directories(nav_goal_client PUBLIC
@@ -33,9 +30,22 @@ ament_target_dependencies(
 
 add_executable(task_executor src/task_executor.cpp)
 target_compile_features(task_executor PRIVATE cxx_std_17)
-ament_target_dependencies(task_executor rclcpp rclcpp_action nav2_msgs)
-rosidl_get_typesupport_target(cpp_typesupport ${PROJECT_NAME} rosidl_typesupport_cpp)
-target_link_libraries(task_executor "${cpp_typesupport}")
+ament_target_dependencies(task_executor rclcpp rclcpp_action nav2_msgs robot_interfaces)
+
+add_library(pick_executor STATIC src/pick_executor.cpp)
+target_compile_features(pick_executor PUBLIC cxx_std_17)
+ament_target_dependencies(pick_executor
+  rclcpp
+  rclcpp_action
+  control_msgs
+  geometry_msgs
+  moveit_ros_planning_interface
+  moveit_msgs
+)
+
+# Compile the demo source while its main() is still being written.
+add_library(pick_demo OBJECT src/pick_demo.cpp)
+target_link_libraries(pick_demo PRIVATE pick_executor)
 
 install(TARGETS nav_goal_client task_executor
   DESTINATION lib/${PROJECT_NAME})

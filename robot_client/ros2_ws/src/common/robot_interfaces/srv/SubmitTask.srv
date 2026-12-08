@@ -1,0 +1,24 @@
+# Unique task ID. The MQTT bridge can use the RMS order_id.
+string task_id
+
+# Supported values: "navigate", "navigate_and_pick".
+# An empty value is treated as "navigate".
+string task_type
+
+# Base docking pose in the map frame. Units: metres and radians.
+float64 x
+float64 y
+float64 yaw
+
+# Required for navigate_and_pick. Empty for navigate.
+# Example: rack_b_l01_c02
+string pick_target_id
+---
+# True once the executor accepts responsibility for this task.
+bool accepted
+
+# Machine-readable rejection reason. Empty when accepted.
+string reason
+
+# Task status at the time of the response.
+robot_interfaces/TaskStatus status

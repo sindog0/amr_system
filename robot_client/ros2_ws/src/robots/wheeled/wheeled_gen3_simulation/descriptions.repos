@@ -1,0 +1,9 @@
+repositories:
+  ros2_kortex:
+    type: git
+    url: https://github.com/Kinovarobotics/ros2_kortex.git
+    version: 462dab9aa4732d733be55e1846530dd920c7c7d3
+  ros2_robotiq_gripper:
+    type: git
+    url: https://github.com/picknikrobotics/ros2_robotiq_gripper.git
+    version: a5e1405098166dd9bd63fd24b3c03173fc1cb984

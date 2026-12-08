@@ -14,6 +14,6 @@ topics:
   robot_camera_stream: "rms/robot/{robot_id}/camera/stream"  # retained descriptor
   robot_log:        "rms/robot/{robot_id}/log"
   # RMS → 机器人
-  order:            "rms/robot/{robot_id}/order"
+  order:            "rms/robot/{robot_id}/order"  # navigate or cancel; cancel carries cancel_id
   order_ack:        "rms/robot/{robot_id}/order/ack"  # QoS 1, acknowledgement and execution feedback
   instant_action:   "rms/robot/{robot_id}/instant_action"

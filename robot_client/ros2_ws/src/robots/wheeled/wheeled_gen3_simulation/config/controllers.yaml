@@ -1,0 +1,11 @@
+gen3_arm_controller:
+  ros__parameters:
+    type: joint_trajectory_controller/JointTrajectoryController
+    joints: [gen3_joint_1, gen3_joint_2, gen3_joint_3, gen3_joint_4, gen3_joint_5, gen3_joint_6, gen3_joint_7]
+    command_interfaces: [position]
+    state_interfaces: [position, velocity]
+
+gen3_gripper_controller:
+  ros__parameters:
+    type: position_controllers/GripperActionController
+    joint: gen3_robotiq_85_left_knuckle_joint

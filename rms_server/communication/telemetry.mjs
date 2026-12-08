@@ -10,7 +10,7 @@ const definitions = {
   connection: ajv.compile(load('../../protocols/schema/robot_connection.schema.json')),
 };
 
-export function connectTelemetry(url, onChange, onOrderFeedback) {
+export function connectTelemetry(url, onChange, onOrderFeedback, onTaskSnapshot) {
   const robots = new Map();
   const client = mqtt.connect(url, { protocolVersion: 5, connectTimeout: 5000 });
   let connected = false;
@@ -50,6 +50,9 @@ export function connectTelemetry(url, onChange, onOrderFeedback) {
       robot.state = value;
       const ttl = Math.min(packet.properties?.messageExpiryInterval ?? 5, 5);
       robot.expires = Date.now() + ttl * 1000;
+      if (robot.online === true && ttl > 0 && Object.hasOwn(value, 'task')) {
+        onTaskSnapshot(id, value.task);
+      }
     }
     robots.set(id, robot);
     onChange();

@@ -1,11 +1,34 @@
 import { randomUUID } from 'node:crypto';
 
-const terminal = new Set(['succeeded', 'failed', 'rejected', 'canceled']);
-const rank = { submitted: 0, accepted: 1, executing: 2 };
+const terminal = new Set(['succeeded', 'failed', 'rejected', 'canceled', 'interrupted']);
+const rank = { submitted: 0, accepted: 1, executing: 2, canceling: 3 };
 
 export function createOrders(layout, telemetry, onChange) {
   const records = new Map();
   const latest = new Map();
+  const confirmedAt = new WeakMap();
+  const cancelAttempts = new WeakMap();
+  const freshnessMs = 5000;
+
+  function view(record) {
+    if (!record || terminal.has(record.status) || record.status === 'submitted') return record;
+    return {
+      ...record,
+      cancel_pending: cancelAttempts.has(record),
+      status_confirmed: telemetry.canDispatch(record.robot_id) &&
+        Date.now() - confirmedAt.get(record) <= freshnessMs,
+    };
+  }
+
+  function update(record, status, reason, timestamp) {
+    Object.assign(record, { status, reason, timestamp });
+    confirmedAt.set(record, Date.now());
+    if (terminal.has(status) || status === 'canceling' || reason === 'nav2_cancel_rejected') {
+      cancelAttempts.delete(record);
+      delete record.cancel_error;
+    }
+    onChange();
+  }
   const stations = new Map(layout.stations.map((station) => [station.id, station]));
   const slots = new Map(layout.slots.map((slot) => [slot.id, slot]));
 
@@ -52,21 +75,100 @@ export function createOrders(layout, telemetry, onChange) {
       });
       return [202, record];
     },
+    cancel(id) {
+      const record = records.get(id);
+      if (!record) return [404, { error: 'Order not found' }];
+      if (record.status === 'canceling' || cancelAttempts.has(record)) return [202, view(record)];
+      if (!['accepted', 'executing'].includes(record.status)) {
+        return [409, { error: 'Order is not executing' }];
+      }
+      if (!telemetry.canDispatch(record.robot_id)) return [409, { error: 'Robot heartbeat is unavailable' }];
+
+      const attempt = { cancel_id: randomUUID(), expires_at_ms: Date.now() + 15_000 };
+      const command = { ...attempt, robot_id: record.robot_id, order_id: id, type: 'cancel' };
+      cancelAttempts.set(record, attempt);
+      delete record.cancel_error;
+      onChange();
+      telemetry.sendOrder(command).catch(() => {
+        if (cancelAttempts.get(record) !== attempt) return;
+        cancelAttempts.delete(record);
+        record.cancel_error = 'mqtt_publish_failed';
+        onChange();
+      });
+      return [202, view(record)];
+    },
     receive(event) {
       const record = records.get(event.order_id);
-      if (!record || record.robot_id !== event.robot_id || terminal.has(record.status) ||
-          (rank[event.status] ?? 3) < rank[record.status]) return;
-      Object.assign(record, { status: event.status, reason: event.reason, timestamp: event.timestamp });
-      onChange();
+      if (!record || record.robot_id !== event.robot_id || terminal.has(record.status)) return;
+      if (event.status === 'cancel_rejected') {
+        if (cancelAttempts.get(record)?.cancel_id === event.cancel_id) {
+          cancelAttempts.delete(record);
+          record.cancel_error = event.reason || 'cancel_request_failed';
+          onChange();
+        }
+        return;
+      }
+      const cancelRejected = record.status === 'canceling' && event.status === 'executing' &&
+        event.reason === 'nav2_cancel_rejected';
+      const eventRank = rank[event.status] ?? Infinity;
+      if (!cancelRejected && eventRank < rank[record.status]) return;
+      update(record, event.status, event.reason, event.timestamp);
+    },
+    reconcile(robotId, task) {
+      const record = latest.get(robotId);
+      if (!record || terminal.has(record.status)) return;
+      if (task?.order_id !== record.order_id) {
+        // Give an acknowledgement time to cross a telemetry snapshot already in flight.
+        if (record.status !== 'submitted' && Date.now() - confirmedAt.get(record) > freshnessMs) {
+          update(record, 'interrupted', 'task_no_longer_active', new Date().toISOString());
+        }
+        return;
+      }
+
+      const timestamp = new Date().toISOString();
+      switch (task.state) {
+        case 'SUCCEEDED':
+          update(record, 'succeeded', '', timestamp);
+          break;
+        case 'CANCELED':
+          update(record, 'canceled', '', timestamp);
+          break;
+        case 'FAILED': {
+          const rejected = task.detail === 'NAV2_REJECTED';
+          update(record, rejected ? 'rejected' : 'failed',
+            rejected ? 'nav2_rejected' : task.detail || 'nav2_failed', timestamp);
+          break;
+        }
+        case 'CANCELING':
+          if (record.status !== 'canceling') update(record, 'canceling', '', timestamp);
+          else confirmedAt.set(record, Date.now());
+          break;
+        case 'NAVIGATING':
+          if (record.status === 'canceling' && task.detail) {
+            update(record, 'executing', 'nav2_cancel_rejected', timestamp);
+          } else if (record.status === 'submitted' || record.status === 'accepted') {
+            update(record, 'executing', '', timestamp);
+          } else {
+            confirmedAt.set(record, Date.now());
+          }
+          break;
+        case 'WAITING_NAV_ACCEPT':
+          break;
+      }
     },
     get(id) {
-      return records.get(id);
+      return view(records.get(id));
     },
     latest(id) {
-      return latest.get(id) ?? null;
+      return view(latest.get(id)) ?? null;
     },
     expire() {
       for (const record of latest.values()) {
+        const attempt = cancelAttempts.get(record);
+        if (attempt && Date.now() > attempt.expires_at_ms + freshnessMs) {
+          cancelAttempts.delete(record);
+          record.cancel_error = 'cancel_no_ack';
+        }
         if (record.status === 'submitted' && Date.now() > record.expires_at_ms + 5000) {
           Object.assign(record, { status: 'failed', reason: 'no_robot_ack', timestamp: new Date().toISOString() });
         }

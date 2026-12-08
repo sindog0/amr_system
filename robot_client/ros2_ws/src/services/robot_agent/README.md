@@ -51,5 +51,9 @@ ros2 launch robot_agent telemetry.launch.py broker_host:=127.0.0.1 broker_port:=
 C++ 节点 `task_executor` 管理任务状态并调用 `/navigate_to_pose`，网关订阅
 `/robot/tasks/status` 并在 `order/ack` 回复后台。启用接单时，
 `telemetry.launch.py` 会一起启动任务执行器。
-同一进程内会对最近收到的指令去重。仿真一键脚本在探索模式将
+提交、取消和状态接口定义在 `common/robot_interfaces`。
+同一进程内会对最近收到的指令去重。订单主题也接受带 `cancel_id` 的
+`type: cancel` 请求，网关调用 `/robot/tasks/cancel`，再按执行器状态回传结果。
+执行器超过 5 秒未确认活跃订单时，网关释放本地追踪。新请求仍由执行器判断
+是否忙碌。重新收到有效的活跃任务状态时，网关恢复追踪。仿真一键脚本在探索模式将
 `accept_orders` 置为 `false`，状态上报仍然可用。

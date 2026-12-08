@@ -208,18 +208,27 @@ def add_factory_fixtures(add, fixtures):
             add(f'        </{tag}>')
 
         if kind == 'rack':
-            # Solid kick plate covers the scan height; the bays above it stay visibly open.
-            box('collision', 'footprint', (0, 0, 0.9), (width, depth, 1.8))
-            box('visual', 'kick_plate', (0, 0, 0.16), (width, depth, 0.32), '0.15 0.20 0.27 1')
+            def solid(label, position, size, color):
+                box('collision', f'{label}_collision', position, size)
+                box('visual', label, position, size, color)
+
+            # Match the mapped footprint at lidar height while leaving the bays open.
+            solid('kick_plate', (0, 0, 0.16), (width, depth, 0.32), '0.15 0.20 0.27 1')
             for index, z in enumerate((0.60, 1.16, 1.74)):
-                box('visual', f'shelf_{index}', (0, 0, z), (width, depth, 0.06), '0.91 0.42 0.08 1')
+                solid(f'shelf_{index}', (0, 0, z), (width, depth, 0.06), '0.91 0.42 0.08 1')
+                box('visual', f'deck_{index}', (0, 0, z + 0.029),
+                    (width - 0.09, depth - 0.08, 0.004), '0.49 0.43 0.35 1')
             for end, px in enumerate((-width / 2 + 0.025, width / 2 - 0.025)):
                 for side, py in enumerate((-depth / 2 + 0.025, depth / 2 - 0.025)):
-                    box('visual', f'upright_{end}_{side}', (px, py, 1.045),
-                        (0.05, 0.05, 1.51), '0.12 0.25 0.42 1')
-            for index, px in enumerate((-0.76, -0.22, 0.52)):
-                box('visual', f'carton_{index}', (px, 0, 0.76 + 0.56 * (index % 2)),
-                    (0.35, 0.34, 0.26), '0.64 0.44 0.25 1')
+                    solid(f'upright_{end}_{side}', (px, py, 1.06),
+                          (0.05, 0.05, 1.48), '0.12 0.25 0.42 1')
+                for level, z in enumerate((0.70, 1.26, 1.80)):
+                    box('visual', f'post_marker_{end}_{level}',
+                        (px, -depth / 2 - 0.001, z), (0.032, 0.002, 0.033),
+                        '0.94 0.88 0.58 1')
+            for index, px in enumerate((-width / 3, 0, width / 3)):
+                box('visual', f'bay_label_{index}', (px, -depth / 2 - 0.001, 0.60),
+                    (0.10, 0.002, 0.035), '0.94 0.93 0.87 1')
         else:
             box('collision', 'footprint', (0, 0, 0.5), (width, depth, 1.0))
             box('visual', 'charger_cabinet', (0, 0, 0.5), (width, depth, 1.0), '0.12 0.35 0.30 1')
@@ -232,6 +241,52 @@ def add_factory_fixtures(add, fixtures):
                     (0.045, 1.38, 0.002), '0.93 0.79 0.24 1')
         add('      </link>')
         add('    </model>')
+
+        if kind == 'rack':
+            for index, offset in enumerate((-width / 3, 0, width / 3), start=1):
+                # Front-row parts fit the 85 mm jaws along their 55 mm axis.
+                add_carton(add, f'{name}_l01_c{index:02d}',
+                           (x + offset, y - depth / 2 + 0.08, 0.631),
+                           (0.055, 0.09, 0.07), 0.09)
+                add_carton(add, f'{name}_l02_c{index:02d}',
+                           (x + offset, y + 0.035, 1.191),
+                           (0.30, 0.32, 0.23), 1.8)
+
+
+def add_carton(add, name, position, size, mass):
+    """Add a movable carton with a box collision and matching inertia."""
+    x, y, bottom = position
+    length, width, height = size
+    dimensions = f'{length:.4f} {width:.4f} {height:.4f}'
+    inertia_x = mass * (width**2 + height**2) / 12
+    inertia_y = mass * (length**2 + height**2) / 12
+    inertia_z = mass * (length**2 + width**2) / 12
+    add(f'    <model name="{name}">')
+    add(f'      <pose>{x:.4f} {y:.4f} {bottom + height / 2:.4f} 0 0 0</pose>')
+    add('      <link name="carton">')
+    add('        <inertial>')
+    add(f'          <mass>{mass}</mass>')
+    add(f'          <inertia><ixx>{inertia_x:.9f}</ixx><iyy>{inertia_y:.9f}</iyy>'
+        f'<izz>{inertia_z:.9f}</izz></inertia>')
+    add('        </inertial>')
+    add('        <collision name="carton">')
+    add(f'          <geometry><box><size>{dimensions}</size></box></geometry>')
+    add('          <surface><friction><ode><mu>0.9</mu><mu2>0.9</mu2></ode>'
+        '</friction></surface>')
+    add('        </collision>')
+    for label, pose, dimensions, color in (
+        ('cardboard', '0 0 0', dimensions, '0.62 0.42 0.24 1'),
+        ('tape', f'0 0 {height / 2 + 0.0003:.4f}',
+         f'{length * 0.28:.4f} {width:.4f} 0.0005', '0.80 0.62 0.34 1'),
+        ('label', f'0 {-width / 2 - 0.0003:.4f} {height * 0.14:.4f}',
+         f'{length * 0.58:.4f} 0.0005 {height * 0.31:.4f}', '0.92 0.90 0.82 1'),
+    ):
+        add(f'        <visual name="{label}"><pose>{pose} 0 0 0</pose>')
+        add(f'          <geometry><box><size>{dimensions}</size></box></geometry>')
+        add(f'          <material><ambient>{color}</ambient><diffuse>{color}</diffuse></material>')
+        add('        </visual>')
+    add('      </link>')
+    add('    </model>')
 
 
 def render_world(world_name, rectangles, width, height, resolution, origin,

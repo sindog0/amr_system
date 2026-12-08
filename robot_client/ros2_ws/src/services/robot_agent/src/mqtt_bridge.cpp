@@ -19,8 +19,9 @@
 
 #include "action_msgs/msg/goal_status_array.hpp"
 #include "rclcpp/rclcpp.hpp"
-#include "robot_task_client/msg/task_status.hpp"
-#include "robot_task_client/srv/submit_task.hpp"
+#include "robot_interfaces/msg/task_status.hpp"
+#include "robot_interfaces/srv/submit_task.hpp"
+#include "robot_interfaces/srv/cancel_task.hpp"
 #include "sensor_msgs/msg/battery_state.hpp"
 #include "tf2_ros/buffer.h"
 #include "tf2_ros/transform_listener.h"
@@ -29,8 +30,9 @@ namespace
 {
 using Json = nlohmann::json;
 using Battery = sensor_msgs::msg::BatteryState;
-using SubmitTask = robot_task_client::srv::SubmitTask;
-using TaskStatus = robot_task_client::msg::TaskStatus;
+using CancelTask = robot_interfaces::srv::CancelTask;
+using SubmitTask = robot_interfaces::srv::SubmitTask;
+using TaskStatus = robot_interfaces::msg::TaskStatus;
 using Goal = action_msgs::msg::GoalStatus;
 using namespace std::chrono_literals;
 
@@ -122,9 +124,10 @@ public:
     mosquitto_publish_v5_callback_set(client_.get(), onPublish);
     mosquitto_message_v5_callback_set(client_.get(), onMessage);
     submit_task_ = create_client<SubmitTask>("robot/tasks/submit");
+    cancel_task_ = create_client<CancelTask>("robot/tasks/cancel");
     task_status_sub_ = create_subscription<TaskStatus>(
       "robot/tasks/status", rclcpp::QoS(10),
-      [this](TaskStatus::ConstSharedPtr status) { forwardTaskStatus(*status); });
+      [this](TaskStatus::ConstSharedPtr status) { observeTask(status); });
     order_timer_ = create_wall_timer(100ms, [this]() { processOrders(); });
 
     using StatusArray = action_msgs::msg::GoalStatusArray;
@@ -256,6 +259,11 @@ private:
       }
     }
     seen_[id] = event;
+    queueFeedback(event);
+  }
+
+  void queueFeedback(const Json & event)
+  {
     pending_feedback_.push_back(event.dump());
     if (pending_feedback_.size() > 256) {
       pending_feedback_.pop_front();
@@ -264,6 +272,14 @@ private:
 
   void processOrders()
   {
+    if (!active_order_.empty() && std::chrono::steady_clock::now() - active_order_confirmed_ > 5s) {
+      RCLCPP_WARN(get_logger(), "Lost task tracking for %s, releasing the local order slot",
+        active_order_.c_str());
+      active_order_.clear();
+    }
+    const auto request_cutoff = std::chrono::system_clock::now() - 5s;
+    submit_task_->prune_requests_older_than(request_cutoff);
+    cancel_task_->prune_requests_older_than(request_cutoff);
     std::deque<std::string> messages;
     {
       std::lock_guard lock(mqtt_mutex_);
@@ -290,7 +306,15 @@ private:
     if (!std::regex_match(id, valid_id)) return;
     try {
       if (order.at("robot_id").get<std::string>() != robot_id_) return;
-      if (seen_.find(id) != seen_.end() || active_order_ == id) return;
+      if (order.value("type", "") == "cancel") {
+        cancelOrder(id, order);
+        return;
+      }
+      if (const auto previous = seen_.find(id); previous != seen_.end()) {
+        queueFeedback(previous->second);
+        return;
+      }
+      if (active_order_ == id) return;
       const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::system_clock::now().time_since_epoch()).count();
       if (order.at("expires_at_ms").get<int64_t>() <= now_ms) {
@@ -318,6 +342,7 @@ private:
       request->y = y;
       request->yaw = yaw;
       active_order_ = id;
+      active_order_confirmed_ = std::chrono::steady_clock::now();
       submit_task_->async_send_request(request, [this, id](
         rclcpp::Client<SubmitTask>::SharedFuture future)
         {
@@ -339,15 +364,75 @@ private:
     }
   }
 
+  void cancelOrder(const std::string & id, const Json & order)
+  {
+    const auto correlation = order.find("cancel_id");
+    if (correlation == order.end() || !correlation->is_string()) return;
+    const auto cancel_id = correlation->get<std::string>();
+    static const std::regex valid_id("[A-Za-z0-9_-]{1,64}");
+    if (!std::regex_match(cancel_id, valid_id)) return;
+    const auto rejected = [this, id, cancel_id](const std::string & reason) {
+      queueFeedback({{"robot_id", robot_id_}, {"order_id", id}, {"cancel_id", cancel_id},
+        {"status", "cancel_rejected"}, {"reason", reason}, {"timestamp", timestamp()}});
+    };
+
+    try {
+      const auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+      if (order.at("expires_at_ms").get<int64_t>() <= now_ms) {
+        rejected("expired");
+        return;
+      }
+      if (!accept_orders_ || !cancel_task_->service_is_ready()) {
+        rejected(!accept_orders_ ? "orders_disabled" : "task_executor_unavailable");
+        return;
+      }
+      auto request = std::make_shared<CancelTask::Request>();
+      request->task_id = id;
+      cancel_task_->async_send_request(request, [rejected](
+        rclcpp::Client<CancelTask>::SharedFuture future)
+        {
+          const auto response = future.get();
+          if (!response->accepted) rejected(response->reason);
+        });
+    } catch (const std::exception & error) {
+      RCLCPP_WARN(get_logger(), "Cancel %s rejected: %s", id.c_str(), error.what());
+      rejected("cancel_request_failed");
+    }
+  }
+
+  void observeTask(const TaskStatus::ConstSharedPtr & task)
+  {
+    last_task_ = task;
+    last_task_update_ = std::chrono::steady_clock::now();
+    const auto & state = task->state;
+    if (state == "WAITING_NAV_ACCEPT" || state == "NAVIGATING" || state == "CANCELING") {
+      if (active_order_.empty() || active_order_ == task->task_id) {
+        active_order_ = task->task_id;
+        active_order_confirmed_ = last_task_update_;
+      }
+    }
+    forwardTaskStatus(*task);
+  }
+
   void forwardTaskStatus(const TaskStatus & task)
   {
     if (task.task_id != active_order_ || active_order_.empty()) return;
-    const auto & state = task.state;
     const auto & id = task.task_id;
+    const auto & state = task.state;
+    const auto previous = seen_.find(id);
     if (state == "NAVIGATING") {
-      if (seen_.find(id) == seen_.end()) {
+      if (previous == seen_.end()) {
         feedback(id, "accepted");
         feedback(id, "executing");
+      } else if (previous->second["status"] == "canceling") {
+        feedback(id, "executing", "nav2_cancel_rejected");
+      }
+      return;
+    }
+    if (state == "CANCELING") {
+      if (previous == seen_.end() || previous->second["status"] != "canceling") {
+        feedback(id, "canceling");
       }
       return;
     }
@@ -409,10 +494,15 @@ private:
       return;
     }
     const auto age = (now() - battery_stamp_).seconds();
-    const Json state{
+    Json state{
       {"robot_id", robot_id_}, {"timestamp", timestamp()},
       {"battery", age >= 0.0 && age <= 5.0 ? battery_ : Json(nullptr)},
       {"pose", pose()}, {"navigation", navigation_}};
+    if (last_task_ && std::chrono::steady_clock::now() - last_task_update_ < 3s) {
+      state["task"] = last_task_->task_id.empty() ? Json(nullptr) : Json{
+        {"order_id", last_task_->task_id}, {"state", last_task_->state},
+        {"detail", last_task_->detail}};
+    }
     mosquitto_property * properties = nullptr;
     if (mosquitto_property_add_int32(&properties, MQTT_PROP_MESSAGE_EXPIRY_INTERVAL, 5) ==
         MOSQ_ERR_SUCCESS)
@@ -427,6 +517,9 @@ private:
   std::deque<std::string> incoming_, pending_feedback_, history_;
   std::unordered_map<std::string, Json> seen_;
   rclcpp::Client<SubmitTask>::SharedPtr submit_task_;
+  rclcpp::Client<CancelTask>::SharedPtr cancel_task_;
+  TaskStatus::ConstSharedPtr last_task_;
+  std::chrono::steady_clock::time_point last_task_update_, active_order_confirmed_;
   rclcpp::Subscription<TaskStatus>::SharedPtr task_status_sub_;
   rclcpp::TimerBase::SharedPtr order_timer_;
   std::string host_;

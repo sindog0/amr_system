@@ -10,7 +10,8 @@
   <exec_depend>launch_ros</exec_depend>
   <build_depend>pkg-config</build_depend>
   <depend>rclcpp</depend>
-  <depend>robot_task_client</depend>
+  <depend>robot_interfaces</depend>
+  <exec_depend>robot_task_client</exec_depend>
   <depend>libmosquitto-dev</depend>
   <depend>nlohmann-json-dev</depend>
   <depend>action_msgs</depend>

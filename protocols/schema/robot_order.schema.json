@@ -1,11 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["robot_id", "order_id", "type", "station_id", "target", "expires_at_ms"],
+  "required": ["robot_id", "order_id", "type", "expires_at_ms"],
   "properties": {
     "robot_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
     "order_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
-    "type": {"const": "navigate"},
+    "cancel_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "type": {"enum": ["navigate", "cancel"]},
     "station_id": {"type": "string", "minLength": 1},
     "slot_id": {"type": "string", "minLength": 1},
     "expires_at_ms": {"type": "integer", "minimum": 0},
@@ -19,5 +20,8 @@
         "yaw_rad": {"type": "number"}
       }
     }
-  }
+  },
+  "if": {"properties": {"type": {"const": "navigate"}}},
+  "then": {"required": ["station_id", "target"]},
+  "else": {"required": ["cancel_id"]}
 }

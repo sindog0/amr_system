@@ -36,3 +36,13 @@ export async function sendNavigation(robotId, target) {
   if (!response.ok) throw new Error(result.error ?? '指令发送失败');
   return result;
 }
+
+export async function cancelNavigation(orderId) {
+  const response = await fetch(`/api/orders/${encodeURIComponent(orderId)}/cancel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? '取消请求发送失败');
+  return result;
+}

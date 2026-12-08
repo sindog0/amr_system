@@ -1,0 +1,148 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="wheel_radius" value="0.125"/>
+  <xacro:property name="wheel_width" value="0.09"/>
+  <xacro:property name="wheel_track" value="0.58"/>
+  <xacro:property name="wheelbase" value="0.47"/>
+  <xacro:property name="upper_deck_rise" value="0.14"/>
+  <xacro:property name="deck_mass" value="40.0"/>
+  <material name="heavy_deck"><color rgba="0.19 0.26 0.33 1"/></material>
+  <material name="heavy_tire"><color rgba="0.06 0.07 0.08 1"/></material>
+  <material name="heavy_trim"><color rgba="0.95 0.56 0.09 1"/></material>
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/><child link="base_link"/>
+  </joint>
+
+  <xacro:macro name="deck_cladding" params="name bottom top">
+    <visual name="${name}">
+      <origin xyz="0 0 ${(bottom + top)/2}"/>
+      <geometry><box size="0.76 0.46 ${top - bottom}"/></geometry>
+      <material name="heavy_deck"/>
+    </visual>
+    <collision name="${name}">
+      <origin xyz="0 0 ${(bottom + top)/2}"/>
+      <geometry><box size="0.76 0.46 ${top - bottom}"/></geometry>
+    </collision>
+  </xacro:macro>
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0.15"/><mass value="${deck_mass}"/>
+      <inertia ixx="${deck_mass * (0.50**2 + 0.18**2) / 12}" ixy="0" ixz="0"
+               iyy="${deck_mass * (0.80**2 + 0.18**2) / 12}" iyz="0"
+               izz="${deck_mass * (0.80**2 + 0.50**2) / 12}"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0.19"/><geometry><box size="0.80 0.50 0.18"/></geometry>
+      <material name="heavy_deck"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.19"/><geometry><box size="0.80 0.50 0.18"/></geometry>
+    </collision>
+    <visual name="front_bumper">
+      <origin xyz="0.394 0 0.18"/><geometry><box size="0.012 0.50 0.055"/></geometry>
+      <material name="heavy_trim"/>
+    </visual>
+    <visual name="rear_bumper">
+      <origin xyz="-0.394 0 0.18"/><geometry><box size="0.012 0.50 0.055"/></geometry>
+      <material name="heavy_trim"/>
+    </visual>
+    <!-- Keep the upper platform above the horizontal lidar plane at z=0.305 m. -->
+    <visual name="upper_deck">
+      <origin xyz="0 0 ${0.24 + upper_deck_rise}"/>
+      <geometry><box size="0.76 0.46 0.10"/></geometry>
+      <material name="heavy_deck"/>
+    </visual>
+    <collision name="upper_deck">
+      <origin xyz="0 0 ${0.24 + upper_deck_rise}"/>
+      <geometry><box size="0.76 0.46 0.10"/></geometry>
+    </collision>
+    <!-- Leave a narrow horizontal aperture around the 0.305 m scan plane. -->
+    <xacro:deck_cladding name="lower_deck_cladding" bottom="0.28" top="0.300"/>
+    <xacro:deck_cladding name="upper_deck_cladding" bottom="0.310" top="${0.19 + upper_deck_rise}"/>
+    <!-- GPU lidar traces visuals. Keep the internal support collision without filling
+         the optical aperture with a visual that would echo into the robot footprint. -->
+    <collision name="deck_support">
+      <origin xyz="0.08 0 ${(0.28 + 0.19 + upper_deck_rise)/2}"/>
+      <geometry><box size="0.18 0.16 ${0.19 + upper_deck_rise - 0.28}"/></geometry>
+    </collision>
+    <visual name="arm_mount">
+      <origin xyz="0.10 0 ${0.31 + upper_deck_rise}"/><geometry><box size="0.24 0.24 0.06"/></geometry>
+      <material name="heavy_deck"/>
+    </visual>
+    <collision name="arm_mount">
+      <origin xyz="0.10 0 ${0.31 + upper_deck_rise}"/><geometry><box size="0.24 0.24 0.06"/></geometry>
+    </collision>
+    <visual name="payload_tray">
+      <origin xyz="-0.23 0 ${0.302 + upper_deck_rise}"/><geometry><box size="0.30 0.39 0.024"/></geometry>
+      <material name="heavy_trim"/>
+    </visual>
+    <collision name="payload_tray">
+      <origin xyz="-0.23 0 ${0.302 + upper_deck_rise}"/><geometry><box size="0.30 0.39 0.024"/></geometry>
+    </collision>
+  </link>
+
+  <xacro:macro name="heavy_wheel" params="name x y">
+    <link name="heavy_${name}_wheel">
+      <inertial>
+        <mass value="1.2"/>
+        <inertia ixx="0.00550" ixy="0" ixz="0" iyy="0.009375" iyz="0" izz="0.00550"/>
+      </inertial>
+      <visual>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="heavy_tire"/>
+      </visual>
+      <collision>
+        <origin rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}" type="continuous">
+      <parent link="base_link"/><child link="heavy_${name}_wheel"/>
+      <origin xyz="${x} ${y} ${wheel_radius}"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="60" velocity="8"/>
+    </joint>
+  </xacro:macro>
+  <xacro:heavy_wheel name="joint_left_w" x="${wheelbase/2}" y="${wheel_track/2}"/>
+  <xacro:heavy_wheel name="joint_left_s" x="${-wheelbase/2}" y="${wheel_track/2}"/>
+  <xacro:heavy_wheel name="joint_right_w" x="${wheelbase/2}" y="${-wheel_track/2}"/>
+  <xacro:heavy_wheel name="joint_right_s" x="${-wheelbase/2}" y="${-wheel_track/2}"/>
+
+  <xacro:macro name="sensor_frame" params="name xyz">
+    <link name="${name}"/>
+    <joint name="heavy_${name}_joint" type="fixed">
+      <parent link="base_link"/><child link="${name}"/><origin xyz="${xyz}"/>
+    </joint>
+  </xacro:macro>
+  <xacro:sensor_frame name="laser_link" xyz="0.06 0 0.305"/>
+  <xacro:sensor_frame name="camera_link" xyz="0.38 0 ${0.36 + upper_deck_rise}"/>
+  <xacro:sensor_frame name="base_imu" xyz="0 0 0.16"/>
+  <xacro:sensor_frame name="payload_tray_link" xyz="-0.23 0 ${0.314 + upper_deck_rise}"/>
+  <xacro:include filename="$(find wheeled_simulation)/urdf/wheeled_robot.gazebo_sensors.xacro"/>
+
+  <xacro:macro name="heavy_wheel_interface" params="name">
+    <joint name="${name}">
+      <command_interface name="velocity"><param name="min">-8.0</param><param name="max">8.0</param></command_interface>
+      <state_interface name="position"/><state_interface name="velocity"/>
+    </joint>
+  </xacro:macro>
+  <ros2_control name="HeavyAmrSimSystem" type="system">
+    <hardware><plugin>gz_ros2_control/GazeboSimSystem</plugin></hardware>
+    <xacro:heavy_wheel_interface name="joint_left_w"/>
+    <xacro:heavy_wheel_interface name="joint_left_s"/>
+    <xacro:heavy_wheel_interface name="joint_right_w"/>
+    <xacro:heavy_wheel_interface name="joint_right_s"/>
+  </ros2_control>
+  <gazebo>
+    <plugin filename="gz_ros2_control-system" name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find wheeled_gen3_simulation)/config/heavy_base_controller.yaml</parameters>
+    </plugin>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>odom</odom_frame><robot_base_frame>base_footprint</robot_base_frame>
+      <odom_topic>/sim/odom</odom_topic><tf_topic>/sim/odom_tf</tf_topic><dimensions>2</dimensions>
+    </plugin>
+  </gazebo>
+</robot>

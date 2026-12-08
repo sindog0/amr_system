@@ -26,6 +26,17 @@
         "yaw_rad": {"type": "number"}
       }
     },
+    "task": {
+      "type": ["object", "null"],
+      "required": ["order_id", "state", "detail"],
+      "properties": {
+        "order_id": {"type": "string", "minLength": 1},
+        "state": {
+          "enum": ["WAITING_NAV_ACCEPT", "NAVIGATING", "CANCELING", "SUCCEEDED", "FAILED", "CANCELED"]
+        },
+        "detail": {"type": "string"}
+      }
+    },
     "navigation": {
       "enum": ["unknown", "accepted", "executing", "canceling", "succeeded", "canceled", "aborted"]
     }

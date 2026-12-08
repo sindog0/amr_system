@@ -5,8 +5,13 @@
   "properties": {
     "robot_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
     "order_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
-    "status": {"enum": ["accepted", "executing", "succeeded", "failed", "rejected", "canceled"]},
+    "cancel_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "status": {
+      "enum": ["accepted", "executing", "canceling", "succeeded", "failed", "rejected", "canceled", "cancel_rejected"]
+    },
     "reason": {"type": "string"},
     "timestamp": {"type": "string", "format": "date-time"}
-  }
+  },
+  "if": {"properties": {"status": {"const": "cancel_rejected"}}},
+  "then": {"required": ["cancel_id"]}
 }

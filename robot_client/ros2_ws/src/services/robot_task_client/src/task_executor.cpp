@@ -1,3 +1,4 @@
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <exception>
@@ -9,22 +10,27 @@
 #include "nav2_msgs/action/navigate_to_pose.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
-#include "robot_task_client/msg/task_status.hpp"
-#include "robot_task_client/srv/cancel_task.hpp"
-#include "robot_task_client/srv/submit_task.hpp"
+#include "robot_interfaces/msg/task_status.hpp"
+#include "robot_interfaces/srv/cancel_task.hpp"
+#include "robot_interfaces/srv/submit_task.hpp"
+#include "task.hpp"
 
 class TaskExecutor : public rclcpp::Node
 {
   using Navigate = nav2_msgs::action::NavigateToPose;
   using GoalHandle = rclcpp_action::ClientGoalHandle<Navigate>;
   using CancelResponse = rclcpp_action::Client<Navigate>::CancelResponse;
-  using Status = robot_task_client::msg::TaskStatus;
-  using Submit = robot_task_client::srv::SubmitTask;
-  using Cancel = robot_task_client::srv::CancelTask;
+  using Status = robot_interfaces::msg::TaskStatus;
+  using Submit = robot_interfaces::srv::SubmitTask;
+  using Cancel = robot_interfaces::srv::CancelTask;
+
+  using Task = robot_task_client::Task;
+  using TaskPhase = robot_task_client::TaskPhase;
+  using TaskStep = robot_task_client::TaskStep;
 
   struct ActiveTask
   {
-    Status status;
+    Task task;
     GoalHandle::SharedPtr goal;
     bool cancel_requested = false;
   };
@@ -36,6 +42,13 @@ public:
     nav_ = rclcpp_action::create_client<Navigate>(this, "navigate_to_pose");
     status_pub_ = create_publisher<Status>(
       "robot/tasks/status", rclcpp::QoS(10).transient_local());
+    status_timer_ = create_wall_timer(std::chrono::seconds(1), [this]() {
+      if (active_) {
+        status_pub_->publish(to_status(active_->task));
+      } else {
+        status_pub_->publish(last_finished_ ? to_status(*last_finished_) : Status{});
+      }
+    });
     submit_srv_ = create_service<Submit>(
       "robot/tasks/submit",
       [this](Submit::Request::SharedPtr request, Submit::Response::SharedPtr response) {
@@ -49,25 +62,56 @@ public:
   }
 
 private:
+  static Status to_status(const Task & task)
+  {
+    // Keep the existing ROS status strings at the message boundary.
+    Status status;
+    status.task_id = task.id;
+    status.distance_remaining = task.distance_remaining;
+    status.nav_error_code = task.nav_error_code;
+    status.detail = task.detail;
+
+    switch (task.phase) {
+      case TaskPhase::WaitingForStepAcceptance:
+        if (task.step == TaskStep::Navigate) {
+          status.state = "WAITING_NAV_ACCEPT";
+        }
+        break;
+      case TaskPhase::Running:
+        if (task.step == TaskStep::Navigate) {
+          status.state = "NAVIGATING";
+        }
+        break;
+      case TaskPhase::Canceling: status.state = "CANCELING"; break;
+      case TaskPhase::Succeeded: status.state = "SUCCEEDED"; break;
+      case TaskPhase::Failed: status.state = "FAILED"; break;
+      case TaskPhase::Canceled: status.state = "CANCELED"; break;
+    }
+    return status;
+  }
+
   bool is_active(const std::string & id) const
   {
-    return active_ && active_->status.task_id == id;
+    return active_ && active_->task.id == id;
   }
 
-  void transition(const char * state, const std::string & detail = "")
+  void transition(TaskPhase phase, const std::string & detail = "")
   {
-    active_->status.state = state;
-    active_->status.detail = detail;
-    status_pub_->publish(active_->status);
+    auto & task = active_->task;
+    task.phase = phase;
+    task.detail = detail;
+    const auto status = to_status(task);
+    status_pub_->publish(status);
     RCLCPP_INFO(
-      get_logger(), "Task %s: %s %s", active_->status.task_id.c_str(), state, detail.c_str());
+      get_logger(), "Task %s: %s %s", task.id.c_str(), status.state.c_str(), detail.c_str());
   }
 
-  void finish(const char * state, const std::string & detail = "", uint16_t error = 0)
+  void finish(TaskPhase phase, const std::string & detail = "", std::uint16_t error = 0)
   {
-    active_->status.nav_error_code = error;
-    transition(state, detail);
-    finished_.emplace(active_->status.task_id, active_->status);
+    active_->task.nav_error_code = error;
+    transition(phase, detail);
+    last_finished_ = active_->task;
+    finished_.emplace(last_finished_->id, *last_finished_);
     active_.reset();
   }
 
@@ -80,14 +124,14 @@ private:
     if (is_active(request.task_id)) {
       response.accepted = true;
       response.reason = "ALREADY_SUBMITTED";
-      response.status = active_->status;
+      response.status = to_status(active_->task);
       return;
     }
     const auto previous = finished_.find(request.task_id);
     if (previous != finished_.end()) {
       response.accepted = true;
       response.reason = "ALREADY_SUBMITTED";
-      response.status = previous->second;
+      response.status = to_status(previous->second);
       return;
     }
     if (active_) {
@@ -103,10 +147,10 @@ private:
       return;
     }
 
-    active_.emplace();
-    active_->status.task_id = request.task_id;
-    active_->status.distance_remaining = -1.0F;
-    transition("WAITING_NAV_ACCEPT");
+    active_ = ActiveTask{
+      Task{request.task_id, TaskStep::Navigate},
+      nullptr};
+    transition(TaskPhase::WaitingForStepAcceptance);
 
     Navigate::Goal goal;
     goal.pose.header.frame_id = "map";
@@ -119,11 +163,11 @@ private:
     try {
       send_goal(goal, request.task_id);
       response.accepted = true;
-      response.status = active_->status;
+      response.status = to_status(active_->task);
     } catch (const std::exception & error) {
       response.reason = "SEND_FAILED";
-      finish("FAILED", error.what());
-      response.status = finished_.at(request.task_id);
+      finish(TaskPhase::Failed, error.what());
+      response.status = to_status(finished_.at(request.task_id));
     }
   }
 
@@ -135,22 +179,22 @@ private:
         return;
       }
       if (!handle) {
-        finish("FAILED", "NAV2_REJECTED");
+        finish(TaskPhase::Failed, "NAV2_REJECTED");
         return;
       }
       active_->goal = handle;
       if (active_->cancel_requested) {
         forward_cancel(id);
       } else {
-        transition("NAVIGATING");
+        transition(TaskPhase::Running);
       }
     };
     options.feedback_callback = [this, id](
       GoalHandle::SharedPtr, std::shared_ptr<const Navigate::Feedback> feedback)
       {
         if (is_active(id)) {
-          active_->status.distance_remaining = feedback->distance_remaining;
-          status_pub_->publish(active_->status);
+          active_->task.distance_remaining = feedback->distance_remaining;
+          status_pub_->publish(to_status(active_->task));
         }
       };
     options.result_callback = [this, id](const GoalHandle::WrappedResult & result) {
@@ -159,14 +203,14 @@ private:
       }
       switch (result.code) {
         case rclcpp_action::ResultCode::SUCCEEDED:
-          finish("SUCCEEDED");
+          finish(TaskPhase::Succeeded);
           break;
         case rclcpp_action::ResultCode::CANCELED:
-          finish("CANCELED");
+          finish(TaskPhase::Canceled);
           break;
         default:
           finish(
-            "FAILED",
+            TaskPhase::Failed,
             result.result && !result.result->error_msg.empty() ?
             result.result->error_msg : "NAV2_EXECUTION_FAILED",
             result.result ? result.result->error_code : 0);
@@ -182,23 +226,23 @@ private:
       const auto previous = finished_.find(request.task_id);
       response.reason = previous == finished_.end() ? "TASK_NOT_FOUND" : "TASK_FINISHED";
       if (previous != finished_.end()) {
-        response.status = previous->second;
+        response.status = to_status(previous->second);
       }
       return;
     }
 
     if (!active_->cancel_requested) {
       active_->cancel_requested = true;
-      transition("CANCELING");
+      transition(TaskPhase::Canceling);
       if (active_->goal) {
         forward_cancel(request.task_id);
       }
     }
     response.accepted = active_->cancel_requested;
     if (!response.accepted) {
-      response.reason = active_->status.detail;
+      response.reason = active_->task.detail;
     }
-    response.status = active_->status;
+    response.status = to_status(active_->task);
   }
 
   void forward_cancel(const std::string & id)
@@ -210,17 +254,19 @@ private:
         }
         if (reply->return_code != CancelResponse::ERROR_NONE || reply->goals_canceling.empty()) {
           active_->cancel_requested = false;
-          transition("NAVIGATING", "NAV2_CANCEL_REJECTED");
+          transition(TaskPhase::Running, "NAV2_CANCEL_REJECTED");
         }
       });
     } catch (const std::exception & error) {
       active_->cancel_requested = false;
-      transition("NAVIGATING", error.what());
+      transition(TaskPhase::Running, error.what());
     }
   }
 
   std::optional<ActiveTask> active_;
-  std::unordered_map<std::string, Status> finished_;
+  std::optional<Task> last_finished_;
+  rclcpp::TimerBase::SharedPtr status_timer_;
+  std::unordered_map<std::string, Task> finished_;
   rclcpp_action::Client<Navigate>::SharedPtr nav_;
   rclcpp::Publisher<Status>::SharedPtr status_pub_;
   rclcpp::Service<Submit>::SharedPtr submit_srv_;

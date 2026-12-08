@@ -142,8 +142,16 @@ mosquitto_pub -V mqttv5 -h BROKER_HOST -q 1 -r \
 从仓库根目录重新生成：
 
 ```bash
-python3 robot_client/ros2_ws/src/simulation/factory_simulation/scripts/map_to_world.py --factory-interior
+python3 robot_client/ros2_ws/src/simulation/factory_simulation/scripts/map_to_world.py --factory-interior --wall-height 3
 ```
+
+## Gen3 货架取放场景
+
+默认世界包含三组钢制货架。层板和立柱各有独立碰撞体，底部挡板与导航地图中的占地轮廓对齐。每组下层前缘放置三件 55 × 90 × 70 mm、0.09 kg 的纸盒，中层放置三件库存纸箱。纸箱均为带碰撞体、质量和惯量的独立动态模型。
+
+首次取放可从 B 架正中开始。现有站点 `ACCESS-B-C02` 的底盘位姿为 `(-1.499, 4.490, 1.571)`（x、y、yaw），面对货架。目标模型 `rack_b_l01_c02` 的初始中心为 `(-1.499, 5.420, 0.666)` m，夹爪沿世界 X 方向闭合时对应纸盒的 55 mm 边。
+
+Gazebo 在物理仿真中处理纸箱和货架的接触。使用 MoveIt 规划避障前，需要将货架和目标货物加入 Planning Scene。
 
 ## 前沿探索建图
 

@@ -2,10 +2,10 @@ import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
-import YAML from 'yaml';
 import { connectTelemetry } from '../communication/telemetry.mjs';
 import { createOrders } from '../device/orders.mjs';
 import { loadBusinessMap } from '../map/business-map.mjs';
+import { loadOccupancyMap } from '../map/occupancy-map.mjs';
 
 const host = process.env.RMS_HOST ?? '127.0.0.1';
 const port = Number(process.env.RMS_PORT ?? 8080);
@@ -15,12 +15,7 @@ if (!['rtsp:', 'rtsps:'].includes(new URL(videoUrl).protocol)) {
   throw new Error('RMS_RTSP_URL must be an RTSP URL');
 }
 
-const mapFile = new URL(
-  '../../robot_client/ros2_ws/src/simulation/factory_simulation/maps/factory_map.yaml',
-  import.meta.url,
-);
-const { image, origin, resolution, factory_fixtures } = YAML.parse(readFileSync(mapFile, 'utf8'));
-const pgm = readFileSync(new URL(image, mapFile));
+const { pgm, origin, resolution, fixtures } = loadOccupancyMap(process.env.RMS_MAP_YAML);
 const staticFiles = new Map([
   ['/', ['text/html; charset=utf-8', 'index.html']],
   ['/styles.css', ['text/css; charset=utf-8', 'src/styles.css']],
@@ -41,15 +36,25 @@ function registerModules(directory, route) {
 }
 registerModules(new URL('../../rms_web/src/', import.meta.url), '/src');
 staticFiles.set('/map.pgm', ['application/octet-stream', pgm]);
-const layout = loadBusinessMap(factory_fixtures);
+const layout = loadBusinessMap(fixtures);
 staticFiles.set('/api/map/business', ['application/json', JSON.stringify(layout)]);
 staticFiles.set('/api/config', ['application/json', JSON.stringify({ origin, resolution, videoId })]);
 
 const players = new Set();
 const server = createServer((request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
+  const cancelMatch = /^\/api\/orders\/([A-Za-z0-9_-]{1,64})\/cancel$/.exec(path);
   if (path === '/api/orders' && request.method === 'POST') {
     submitOrder(request, response);
+  } else if (request.method === 'POST' && cancelMatch) {
+    if (!isLocalRequest(request)) {
+      sendJson(response, 403, { error: 'Cancellation is available from the RMS host only' });
+    } else if (!isJsonRequest(request)) {
+      sendJson(response, 415, { error: 'Use application/json' });
+    } else {
+      const [status, result] = orders.cancel(cancelMatch[1]);
+      sendJson(response, status, result);
+    }
   } else if (request.method === 'GET' && /^\/api\/orders\/[A-Za-z0-9_-]+$/.test(path)) {
     const order = orders.get(path.split('/').at(-1));
     sendJson(response, order ? 200 : 404, order ?? { error: 'Order not found' });
@@ -70,12 +75,20 @@ function sendJson(response, status, data) {
     .end(JSON.stringify(data));
 }
 
+function isLocalRequest(request) {
+  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress);
+}
+
+function isJsonRequest(request) {
+  return request.headers['content-type']?.split(';')[0] === 'application/json';
+}
+
 async function submitOrder(request, response) {
-  if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(request.socket.remoteAddress)) {
+  if (!isLocalRequest(request)) {
     sendJson(response, 403, { error: 'Dispatch is available from the RMS host only' });
     return;
   }
-  if (request.headers['content-type']?.split(';')[0] !== 'application/json') {
+  if (!isJsonRequest(request)) {
     sendJson(response, 415, { error: 'Use application/json' });
     return;
   }
@@ -138,6 +151,7 @@ const sockets = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 const telemetry = connectTelemetry(
   process.env.RMS_MQTT_URL ?? 'mqtt://127.0.0.1:18883', broadcast,
   (event) => orders.receive(event),
+  (id, task) => orders.reconcile(id, task),
 );
 const orders = createOrders(layout, telemetry, broadcast);
 function snapshot() {
