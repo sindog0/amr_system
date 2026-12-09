@@ -25,7 +25,7 @@ enum class TaskType
 enum class TaskStep
 {
   Navigate,
-  CheckDocking,
+  Dock,
   Pick,
 };
 

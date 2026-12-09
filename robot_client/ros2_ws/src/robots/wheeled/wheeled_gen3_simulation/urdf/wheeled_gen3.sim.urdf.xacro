@@ -4,9 +4,13 @@
   <xacro:include filename="$(find kortex_description)/arms/gen3/7dof/urdf/gen3_macro.xacro"/>
   <xacro:include filename="$(find robotiq_description)/urdf/robotiq_2f_85_macro.urdf.xacro"/>
 
+  <xacro:property name="travel_joint_positions"
+    value="${xacro.load_yaml('$(find wheeled_gen3_simulation)/config/travel_joint_positions.yaml')}"/>
+
   <!-- Retain the vendor joint geometry, limits, meshes and inertias. -->
   <xacro:load_arm parent="base_link" dof="7" vision="false" prefix="gen3_"
-                  robot_ip="" gripper="" gripper_joint_name="" sim_gazebo="true">
+                  robot_ip="" gripper="" gripper_joint_name="" sim_gazebo="true"
+                  initial_positions="${travel_joint_positions}">
     <origin xyz="0.10 0 ${0.34 + upper_deck_rise}" rpy="0 0 0"/>
   </xacro:load_arm>
   <xacro:robotiq_gripper name="Gen3GripperSim" prefix="gen3_"

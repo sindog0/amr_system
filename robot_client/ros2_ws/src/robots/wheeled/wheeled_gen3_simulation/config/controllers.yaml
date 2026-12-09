@@ -9,3 +9,4 @@ gen3_gripper_controller:
   ros__parameters:
     type: position_controllers/GripperActionController
     joint: gen3_robotiq_85_left_knuckle_joint
+    allow_stalling: true

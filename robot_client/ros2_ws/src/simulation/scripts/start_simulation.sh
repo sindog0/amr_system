@@ -134,6 +134,9 @@ else
     start_launch wheeled_navigation localization.launch.py "${amcl_profile[@]}"
 fi
 start_launch wheeled_navigation navigation.launch.py "odom_topic:=$odom_topic" "exploration:=$exploration" "${nav_profile[@]}"
+if [[ "$robot_package" == wheeled_gen3_simulation && "$exploration" == false ]]; then
+    start_launch wheeled_gen3_simulation rack_docking.launch.py
+fi
 
 if [[ -n "${MQTT_BROKER_HOST:-}" ]]; then
     accept_orders=true

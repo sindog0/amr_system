@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <functional>
 #include <optional>
 
 #include <geometry_msgs/msg/pose_stamped.hpp>
@@ -46,6 +47,7 @@ namespace robot_task_client
     {
         Succeeded,  // 成功：顺利完成所有步骤并确认抓取
         Failed,     // 失败：中途发生错误（如规划失败、动作超时）导致任务中止
+        Canceled,
         Unverified, // 未验证：动作执行完毕，但无法100%确认是否夹住物体
     };
 
@@ -89,7 +91,10 @@ namespace robot_task_client
         // 核心执行接口：运行一次完整的抓取任务。
         // 注意：调用此函数时，需确保有其他线程在 spin ROS 执行器；且外部调用者必须保证串行调用（不能并发执行）。
         // [[nodiscard]] 提示编译器：如果调用者忽略了返回值（即忽略了抓取结果），应给出警告。
-        [[nodiscard]] PickResult run(const PickTarget &target);
+        [[nodiscard]] PickResult run(
+            const PickTarget &target,
+            const std::function<bool()> &canceled = {},
+            const std::function<std::optional<std::string>(PickStep)> &verify = {});
 
     private:
         using GripperAction = control_msgs::action::GripperCommand;                 // 夹爪 Action 类型
@@ -103,7 +108,8 @@ namespace robot_task_client
         std::optional<std::string> validate_target(const PickTarget &target) const;
         
         // 辅助函数2：控制夹爪（发送 Action 请求，参数为开合角度和是否为闭合动作）
-        std::optional<std::string> command_gripper(double position_rad, bool closing);
+        std::optional<std::string> command_gripper(
+            double position_rad, bool closing, bool verify_after_lift = false);
         
         // 辅助函数3：自由空间移动（调用 MoveIt 自动规划无碰撞路径移动到目标位姿）
         std::optional<std::string> move_to_pose(const PoseStamped &target);

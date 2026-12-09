@@ -15,8 +15,22 @@ find_package(control_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(moveit_ros_planning_interface REQUIRED)
 find_package(moveit_msgs REQUIRED)
+find_package(ament_index_cpp REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(shape_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(tf2_geometry_msgs REQUIRED)
+find_package(tinyxml2_vendor REQUIRED)
+find_package(tinyxml2 REQUIRED)
+find_package(gz_transport_vendor REQUIRED)
+find_package(gz_msgs_vendor REQUIRED)
+find_package(gz-transport REQUIRED)
+find_package(gz-msgs REQUIRED)
 
-add_executable(nav_goal_client src/nav_goal_client.cpp)
+add_executable(nav_goal_client src/nav_goal_client.cpp )
 target_include_directories(nav_goal_client PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>)
@@ -28,11 +42,11 @@ ament_target_dependencies(
   "nav2_msgs"
 )
 
-add_executable(task_executor src/task_executor.cpp)
+add_executable(task_executor src/task_executor.cpp src/dock_and_pick.cpp)
 target_compile_features(task_executor PRIVATE cxx_std_17)
 ament_target_dependencies(task_executor rclcpp rclcpp_action nav2_msgs robot_interfaces)
 
-add_library(pick_executor STATIC src/pick_executor.cpp)
+add_library(pick_executor STATIC src/pick_executor.cpp src/factory_rack_scene.cpp)
 target_compile_features(pick_executor PUBLIC cxx_std_17)
 ament_target_dependencies(pick_executor
   rclcpp
@@ -41,14 +55,26 @@ ament_target_dependencies(pick_executor
   geometry_msgs
   moveit_ros_planning_interface
   moveit_msgs
+  ament_index_cpp
+  nav_msgs
+  shape_msgs
+  sensor_msgs
+  tf2
+  tf2_geometry_msgs
 )
+target_link_libraries(pick_executor tinyxml2::tinyxml2)
 
-# Compile the demo source while its main() is still being written.
-add_library(pick_demo OBJECT src/pick_demo.cpp)
-target_link_libraries(pick_demo PRIVATE pick_executor)
+ament_target_dependencies(task_executor std_msgs tf2_geometry_msgs tf2_ros)
+target_link_libraries(task_executor pick_executor gz-transport::gz-transport gz-msgs::gz-msgs)
 
-install(TARGETS nav_goal_client task_executor
+add_executable(pick_demo src/pick_demo.cpp)
+target_link_libraries(pick_demo pick_executor)
+ament_target_dependencies(pick_demo std_msgs)
+
+install(TARGETS nav_goal_client task_executor pick_demo
   DESTINATION lib/${PROJECT_NAME})
+
+install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)

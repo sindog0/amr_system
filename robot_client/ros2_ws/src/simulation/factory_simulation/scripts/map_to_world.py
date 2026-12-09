@@ -190,6 +190,26 @@ def add_factory_interior(add, width, height, resolution, origin):
         add('    </light>')
 
 
+def add_rack_docking_tag(box, depth):
+    """Render tag36h11 ID 12 on the south face of rack B."""
+    cells = (
+        "00000000", "00101100", "00101000", "01100100",
+        "01001000", "00101110", "00000100", "00000000",
+    )
+    # The black-bordered tag is 0.20 m wide, with a white quiet zone.
+    cell = 0.025
+    front = -depth / 2
+    box('visual', 'dock_tag_12_board', (0.10, front - 0.004, 0.50),
+        (0.25, 0.008, 0.25), '1 1 1 1')
+    for row, pixels in enumerate(cells):
+        for column, pixel in enumerate(pixels):
+            if pixel == "0":
+                box('visual', f'dock_tag_12_{row}_{column}',
+                    (0.10 + (column - 3.5) * cell, front - 0.0085,
+                     0.50 + (3.5 - row) * cell),
+                    (cell, 0.001, cell), '0 0 0 1')
+
+
 def add_factory_fixtures(add, fixtures):
     for name, kind, (x, y, width, depth) in fixtures:
         add(f'    <model name="{name}">')
@@ -208,6 +228,9 @@ def add_factory_fixtures(add, fixtures):
             add(f'        </{tag}>')
 
         if kind == 'rack':
+            if name == 'rack_b':
+                add_rack_docking_tag(box, depth)
+
             def solid(label, position, size, color):
                 box('collision', f'{label}_collision', position, size)
                 box('visual', label, position, size, color)

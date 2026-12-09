@@ -1,0 +1,11 @@
+pick_demo:
+  ros__parameters:
+    use_sim_time: true
+    object_id: rack_b_l01_c02
+    lift_m: 0.03
+
+    # Gazebo base pose used to calculate these targets: x=-1.38363, y=4.60277, yaw=1.57151.
+    # End-effector poses in base_footprint, in [x, y, z, qx, qy, qz, qw] order.
+    pregrasp: [0.605, 0.115, 0.665, 0.5, 0.5, 0.5, 0.5]
+    grasp: [0.693, 0.115, 0.665, 0.5, 0.5, 0.5, 0.5]
+    retreat: [0.575, 0.115, 0.695, 0.5, 0.5, 0.5, 0.5]

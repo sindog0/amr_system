@@ -40,4 +40,20 @@ SIM_WITH_ARM=gen3 ./robot_client/ros2_ws/src/simulation/scripts/start_simulation
 `SIM_WITH_ARM=true` 仍选四轴样车，省略变量则选原底盘。切换车型前先结束旧仿真。
 七轴动作接口为 `/gen3_arm_controller/follow_joint_trajectory`，夹爪接口为
 `/gen3_gripper_controller/gripper_cmd`。这些接口用于仿真关节运动验证。
-MoveIt、货位抓取轨迹和车载稳定性测试属于后续工作。
+
+## B 架视觉对接与抓取
+
+默认 Gen3 导航启动时会启动 AprilTag 检测器和 Nav2 Docking Server。B 架正面
+使用 0.20 m 的 `tag36h11` 标签 12。检测器从现有 RGB 相机读取图像和内参，
+在 `/rack_b/dock_pose` 发布里程计坐标系下的停车位姿。对接时保持货架碰撞检查。
+检测超时或最后的相对位姿超限时，任务会在抓取前失败。
+
+启动 MoveIt 和一个 `task_executor` 后，从工作空间环境派单：
+
+```bash
+ros2 service call /robot/tasks/submit robot_interfaces/srv/SubmitTask \
+  '{task_id: pick-tag-001, task_type: navigate_and_pick, x: -1.399, y: 4.10, yaw: 1.570796, pick_target_id: rack_b_l01_c02}'
+```
+
+请求里的位姿是 Nav2 的接近点。任务通过 `/robot/tasks/status` 依次报告
+`NAVIGATING`、`DOCKING` 和 `PICKING`。当前视觉对接站点为 `rack_b_pick`。

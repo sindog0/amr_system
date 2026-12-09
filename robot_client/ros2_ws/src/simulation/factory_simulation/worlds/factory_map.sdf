@@ -6826,6 +6826,256 @@
       <static>true</static>
       <pose>-1.4990 5.6150 0 0 0 0</pose>
       <link name="fixture">
+        <visual name="dock_tag_12_board">
+          <pose>0.1000 -0.2790 0.5000 0 0 0</pose>
+          <geometry><box><size>0.2500 0.0080 0.2500</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_0">
+          <pose>0.0125 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_1">
+          <pose>0.0375 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_2">
+          <pose>0.0625 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_3">
+          <pose>0.0875 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_4">
+          <pose>0.1125 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_5">
+          <pose>0.1375 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_6">
+          <pose>0.1625 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_0_7">
+          <pose>0.1875 -0.2835 0.5875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_1_0">
+          <pose>0.0125 -0.2835 0.5625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_1_1">
+          <pose>0.0375 -0.2835 0.5625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_1_3">
+          <pose>0.0875 -0.2835 0.5625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_1_6">
+          <pose>0.1625 -0.2835 0.5625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_1_7">
+          <pose>0.1875 -0.2835 0.5625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_2_0">
+          <pose>0.0125 -0.2835 0.5375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_2_1">
+          <pose>0.0375 -0.2835 0.5375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_2_3">
+          <pose>0.0875 -0.2835 0.5375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_2_5">
+          <pose>0.1375 -0.2835 0.5375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_2_6">
+          <pose>0.1625 -0.2835 0.5375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_2_7">
+          <pose>0.1875 -0.2835 0.5375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_3_0">
+          <pose>0.0125 -0.2835 0.5125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_3_3">
+          <pose>0.0875 -0.2835 0.5125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_3_4">
+          <pose>0.1125 -0.2835 0.5125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_3_6">
+          <pose>0.1625 -0.2835 0.5125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_3_7">
+          <pose>0.1875 -0.2835 0.5125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_4_0">
+          <pose>0.0125 -0.2835 0.4875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_4_2">
+          <pose>0.0625 -0.2835 0.4875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_4_3">
+          <pose>0.0875 -0.2835 0.4875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_4_5">
+          <pose>0.1375 -0.2835 0.4875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_4_6">
+          <pose>0.1625 -0.2835 0.4875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_4_7">
+          <pose>0.1875 -0.2835 0.4875 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_5_0">
+          <pose>0.0125 -0.2835 0.4625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_5_1">
+          <pose>0.0375 -0.2835 0.4625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_5_3">
+          <pose>0.0875 -0.2835 0.4625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_5_7">
+          <pose>0.1875 -0.2835 0.4625 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_6_0">
+          <pose>0.0125 -0.2835 0.4375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_6_1">
+          <pose>0.0375 -0.2835 0.4375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_6_2">
+          <pose>0.0625 -0.2835 0.4375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_6_3">
+          <pose>0.0875 -0.2835 0.4375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_6_4">
+          <pose>0.1125 -0.2835 0.4375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_6_6">
+          <pose>0.1625 -0.2835 0.4375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_6_7">
+          <pose>0.1875 -0.2835 0.4375 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_0">
+          <pose>0.0125 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_1">
+          <pose>0.0375 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_2">
+          <pose>0.0625 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_3">
+          <pose>0.0875 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_4">
+          <pose>0.1125 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_5">
+          <pose>0.1375 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_6">
+          <pose>0.1625 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
+        <visual name="dock_tag_12_7_7">
+          <pose>0.1875 -0.2835 0.4125 0 0 0</pose>
+          <geometry><box><size>0.0250 0.0010 0.0250</size></box></geometry>
+          <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse></material>
+        </visual>
         <collision name="kick_plate_collision">
           <pose>0.0000 0.0000 0.1600 0 0 0</pose>
           <geometry><box><size>2.4000 0.5500 0.3200</size></box></geometry>
