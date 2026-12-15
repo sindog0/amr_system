@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace robot_task_client
+namespace robot_task_executor
 {
 
 enum class TaskPhase
@@ -41,4 +41,4 @@ struct Task
   std::string pick_target_id{};
 };
 
-}  // namespace robot_task_client
+}  // namespace robot_task_executor

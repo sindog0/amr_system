@@ -17,4 +17,5 @@
                          parent="gen3_end_effector_link" sim_gazebo="true">
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </xacro:robotiq_gripper>
+  <xacro:include filename="$(find wheeled_gen3_simulation)/urdf/wrist_camera.xacro"/>
 </robot>

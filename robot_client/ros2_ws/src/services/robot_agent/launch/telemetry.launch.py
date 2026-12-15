@@ -21,7 +21,7 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('accept_orders', default_value='true'),
         Node(
-            package='robot_task_client',
+            package='robot_task_executor',
             executable='task_executor',
             condition=IfCondition(LaunchConfiguration('accept_orders')),
             output='screen',

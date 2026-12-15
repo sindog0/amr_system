@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Submit a rack B pickup using the running task executor."""
+
+import sys
+from uuid import uuid4
+
+import rclpy
+from robot_interfaces.srv import SubmitTask
+
+
+def main():
+    rclpy.init()
+    node = rclpy.create_node('dispatch_pick')
+    try:
+        client = node.create_client(SubmitTask, '/robot/tasks/submit')
+        if not client.wait_for_service(timeout_sec=15.0):
+            print('找不到 /robot/tasks/submit，请先启动 task_executor。', file=sys.stderr)
+            return 1
+
+        request = SubmitTask.Request()
+        request.task_id = f'pick-b-{uuid4().hex[:12]}'
+        request.task_type = 'navigate_and_pick'
+        request.x = -1.399
+        request.y = 4.10
+        request.yaw = 1.570796
+        request.pick_target_id = 'rack_b_l01_c02'
+
+        pending = client.call_async(request)
+        rclpy.spin_until_future_complete(node, pending, timeout_sec=5.0)
+        if not pending.done():
+            print(f'未收到接单回复，请先查询任务 {request.task_id} 再决定是否重发。',
+                  file=sys.stderr)
+            return 1
+
+        reply = pending.result()
+        if not reply.accepted:
+            print(f'派单失败 {request.task_id}：{reply.reason}', file=sys.stderr)
+            return 1
+
+        print(f'已接单 {request.task_id}，当前状态 {reply.status.state}。')
+        return 0
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

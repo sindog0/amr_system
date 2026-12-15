@@ -123,11 +123,7 @@ def generate_launch_description():
 
     #4 解析机器人描述
     robot_description = ParameterValue(
-        Command([
-            FindExecutable(name='xacro'),
-            ' ',
-            model
-        ]),
+        LaunchConfiguration('model_xml', default=Command([FindExecutable(name='xacro'), ' ', model])),
         value_type=str
     )
 

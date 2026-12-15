@@ -22,7 +22,7 @@ int main(int argc, char ** argv)
   auto client = rclcpp_action::create_client<NavigateToPose>(
     node, "/navigate_to_pose");
 
-  if(!client->wait_for_action_server(std::chrono::seconds(5))){
+  if (!client->wait_for_action_server(std::chrono::seconds(5))) {
     RCLCPP_ERROR(node->get_logger(), "找不到 /navigate_to_pose action server");
     rclcpp::shutdown();
     return 1;
@@ -42,15 +42,14 @@ int main(int argc, char ** argv)
     const std::shared_ptr<const NavigateToPose::Feedback> feedback)
     {
       RCLCPP_INFO_THROTTLE(
-        node->get_logger(),*node->get_clock(),1000,
+        node->get_logger(), *node->get_clock(), 1000,
         "剩余距离 %.2f m", feedback->distance_remaining
       );
     };
 
   auto goal_future = client->async_send_goal(goal, options);
-  if(rclcpp::spin_until_future_complete(node, goal_future) != rclcpp::FutureReturnCode::SUCCESS)
-  {
-    RCLCPP_ERROR(node->get_logger(),"等待 Nav2 接单时被中断");
+  if (rclcpp::spin_until_future_complete(node, goal_future) != rclcpp::FutureReturnCode::SUCCESS) {
+    RCLCPP_ERROR(node->get_logger(), "等待 Nav2 接单时被中断");
     rclcpp::shutdown();
     return 1;
   }

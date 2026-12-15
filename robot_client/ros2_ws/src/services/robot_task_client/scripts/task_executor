@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Compatibility for the original ros2 run command.
+exec "$(ros2 pkg prefix robot_task_executor)/lib/robot_task_executor/task_executor" "$@"

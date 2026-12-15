@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>robot_bringup</name>
+  <version>0.1.0</version>
+  <description>Gen3 simulation task stack</description>
+  <maintainer email="3138468889@qq.com">u1616</maintainer>
+  <license>TODO</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>wheeled_gen3_simulation</exec_depend>
+  <exec_depend>wheeled_gen3_moveit_config</exec_depend>
+  <exec_depend>robot_sim_evaluation</exec_depend>
+  <exec_depend>robot_task_executor</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

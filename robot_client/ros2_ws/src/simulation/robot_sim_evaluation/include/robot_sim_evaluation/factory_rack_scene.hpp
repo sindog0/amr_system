@@ -6,7 +6,7 @@
 #include <moveit_msgs/srv/apply_planning_scene.hpp>
 #include <rclcpp/rclcpp.hpp>
 
-namespace robot_task_client
+namespace robot_sim_evaluation
 {
 
 // Keep the rack geometry in the robot's planning frame while the base is parked.
@@ -28,4 +28,4 @@ private:
   std::vector<moveit_msgs::msg::CollisionObject> racks_;
 };
 
-}  // namespace robot_task_client
+}  // namespace robot_sim_evaluation

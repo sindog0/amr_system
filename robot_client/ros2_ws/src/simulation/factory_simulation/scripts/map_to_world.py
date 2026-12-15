@@ -196,11 +196,11 @@ def add_rack_docking_tag(box, depth):
         "00000000", "00101100", "00101000", "01100100",
         "01001000", "00101110", "00000100", "00000000",
     )
-    # The black-bordered tag is 0.20 m wide, with a white quiet zone.
-    cell = 0.025
+    # The black-bordered tag is 0.15 m wide, with a white quiet zone.
+    cell = 0.15 / 8
     front = -depth / 2
     box('visual', 'dock_tag_12_board', (0.10, front - 0.004, 0.50),
-        (0.25, 0.008, 0.25), '1 1 1 1')
+        (0.19, 0.008, 0.19), '1 1 1 1')
     for row, pixels in enumerate(cells):
         for column, pixel in enumerate(pixels):
             if pixel == "0":

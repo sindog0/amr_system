@@ -1,0 +1,10 @@
+velocity_smoother:
+  ros__parameters:
+    smoothing_frequency: 30.0
+    feedback: OPEN_LOOP
+    max_velocity: [0.40, 0.0, 0.85]
+    min_velocity: [-0.25, 0.0, -0.85]
+    max_accel: [0.38, 0.0, 0.90]
+    max_decel: [-0.38, 0.0, -0.90]
+    velocity_timeout: 0.25
+    stamp_smoothed_velocity_with_smoothing_time: true

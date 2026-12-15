@@ -10,3 +10,6 @@ gen3_gripper_controller:
     type: position_controllers/GripperActionController
     joint: gen3_robotiq_85_left_knuckle_joint
     allow_stalling: true
+    # A stall permits the lift test. The task still checks carton lift and retreat.
+    stall_velocity_threshold: 0.001
+    stall_timeout: 0.5

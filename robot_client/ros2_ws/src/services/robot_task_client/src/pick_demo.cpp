@@ -1,4 +1,5 @@
-#include "pick_executor.hpp"
+#include "robot_manipulation/pick_executor.hpp"
+#include "robot_sim_evaluation/factory_rack_scene.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -15,7 +16,8 @@
 namespace
 {
 
-void load_description(const rclcpp::Node::SharedPtr & node, const std::string & name,
+void load_description(
+  const rclcpp::Node::SharedPtr & node, const std::string & name,
   const char * hint)
 {
   using namespace std::chrono_literals;
@@ -70,7 +72,7 @@ int main(int argc, char ** argv)
 
   try {
     const auto node = std::make_shared<rclcpp::Node>("pick_demo");
-    const robot_task_client::PickTarget target{
+    const robot_manipulation::PickTarget target{
       node->declare_parameter<std::string>("object_id", "rack_b_l01_c02"),
       read_pose(*node, "pregrasp"),
       read_pose(*node, "grasp"),
@@ -84,10 +86,12 @@ int main(int argc, char ** argv)
     executor.add_node(node);
     ros_thread = std::thread([&executor]() {executor.spin();});
 
-    robot_task_client::PickExecutor picker(node);
+    robot_sim_evaluation::FactoryRackScene scene(node);
+    scene.load();
+    robot_manipulation::PickExecutor picker(node);
     const auto result = picker.run(target);
 
-    using robot_task_client::PickOutcome;
+    using robot_manipulation::PickOutcome;
     switch (result.outcome) {
       case PickOutcome::Canceled:
       case PickOutcome::Failed:

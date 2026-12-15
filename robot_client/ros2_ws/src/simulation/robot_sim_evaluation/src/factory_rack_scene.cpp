@@ -1,4 +1,4 @@
-#include "factory_rack_scene.hpp"
+#include "robot_sim_evaluation/factory_rack_scene.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -14,7 +14,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include <tinyxml2.h>
 
-namespace robot_task_client
+namespace robot_sim_evaluation
 {
 namespace
 {
@@ -128,7 +128,9 @@ void FactoryRackScene::load()
   auto subscription = node_->create_subscription<nav_msgs::msg::Odometry>(
     "/sim/odom", rclcpp::SensorDataQoS(), [](nav_msgs::msg::Odometry::ConstSharedPtr) {}, options);
   nav_msgs::msg::Odometry odom;
-  if (!rclcpp::wait_for_message(odom, subscription, node_->get_node_base_interface()->get_context(), 3s)) {
+  if (!rclcpp::wait_for_message(odom, subscription, node_->get_node_base_interface()->get_context(),
+      3s))
+  {
     throw std::runtime_error("No Gazebo base pose on /sim/odom");
   }
   if (odom.child_frame_id != "base_footprint") {
@@ -186,4 +188,4 @@ FactoryRackScene::~FactoryRackScene()
     RCLCPP_WARN(node_->get_logger(), "Could not remove temporary rack geometry: %s", error.what());
   }
 }
-}  // namespace robot_task_client
+}  // namespace robot_sim_evaluation

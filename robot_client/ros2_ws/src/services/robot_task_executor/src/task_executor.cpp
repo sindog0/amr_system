@@ -15,8 +15,8 @@
 #include "robot_interfaces/msg/task_status.hpp"
 #include "robot_interfaces/srv/cancel_task.hpp"
 #include "robot_interfaces/srv/submit_task.hpp"
-#include "task.hpp"
-#include "dock_and_pick.hpp"
+#include "robot_task_executor/task.hpp"
+#include "robot_task_executor/dock_and_pick.hpp"
 
 class TaskExecutor : public rclcpp::Node
 {
@@ -27,12 +27,12 @@ class TaskExecutor : public rclcpp::Node
   using Submit = robot_interfaces::srv::SubmitTask;
   using Cancel = robot_interfaces::srv::CancelTask;
 
-  using Task = robot_task_client::Task;
-  using TaskPhase = robot_task_client::TaskPhase;
-  using TaskStep = robot_task_client::TaskStep;
-  using TaskType = robot_task_client::TaskType;
-  using PickResult = robot_task_client::PickResult;
-  using PickOutcome = robot_task_client::PickOutcome;
+  using Task = robot_task_executor::Task;
+  using TaskPhase = robot_task_executor::TaskPhase;
+  using TaskStep = robot_task_executor::TaskStep;
+  using TaskType = robot_task_executor::TaskType;
+  using PickResult = robot_task_executor::PickResult;
+  using PickOutcome = robot_task_executor::PickOutcome;
 
   struct ActiveTask
   {
@@ -53,11 +53,11 @@ public:
     status_pub_ = create_publisher<Status>(
       "robot/tasks/status", rclcpp::QoS(10).transient_local());
     status_timer_ = create_wall_timer(std::chrono::seconds(1), [this]() {
-      if (active_) {
-        status_pub_->publish(to_status(active_->task));
-      } else {
-        status_pub_->publish(last_finished_ ? to_status(*last_finished_) : Status{});
-      }
+          if (active_) {
+            status_pub_->publish(to_status(active_->task));
+          } else {
+            status_pub_->publish(last_finished_ ? to_status(*last_finished_) : Status{});
+          }
     });
     submit_srv_ = create_service<Submit>(
       "robot/tasks/submit",
@@ -205,20 +205,20 @@ private:
   {
     rclcpp_action::Client<Navigate>::SendGoalOptions options;
     options.goal_response_callback = [this, id](GoalHandle::SharedPtr handle) {
-      if (!is_active(id)) {
-        return;
-      }
-      if (!handle) {
-        finish(TaskPhase::Failed, "NAV2_REJECTED");
-        return;
-      }
-      active_->goal = handle;
-      if (active_->cancel_requested) {
-        forward_cancel(id);
-      } else {
-        transition(TaskPhase::Running);
-      }
-    };
+        if (!is_active(id)) {
+          return;
+        }
+        if (!handle) {
+          finish(TaskPhase::Failed, "NAV2_REJECTED");
+          return;
+        }
+        active_->goal = handle;
+        if (active_->cancel_requested) {
+          forward_cancel(id);
+        } else {
+          transition(TaskPhase::Running);
+        }
+      };
     options.feedback_callback = [this, id](
       GoalHandle::SharedPtr, std::shared_ptr<const Navigate::Feedback> feedback)
       {
@@ -228,31 +228,31 @@ private:
         }
       };
     options.result_callback = [this, id](const GoalHandle::WrappedResult & result) {
-      if (!is_active(id)) {
-        return;
-      }
-      switch (result.code) {
-        case rclcpp_action::ResultCode::SUCCEEDED:
-          if (active_->cancel_requested) {
+        if (!is_active(id)) {
+          return;
+        }
+        switch (result.code) {
+          case rclcpp_action::ResultCode::SUCCEEDED:
+            if (active_->cancel_requested) {
+              finish(TaskPhase::Canceled);
+            } else if (active_->task.type == TaskType::NavigateAndPick) {
+              start_pick();
+            } else {
+              finish(TaskPhase::Succeeded);
+            }
+            break;
+          case rclcpp_action::ResultCode::CANCELED:
             finish(TaskPhase::Canceled);
-          } else if (active_->task.type == TaskType::NavigateAndPick) {
-            start_pick();
-          } else {
-            finish(TaskPhase::Succeeded);
-          }
-          break;
-        case rclcpp_action::ResultCode::CANCELED:
-          finish(TaskPhase::Canceled);
-          break;
-        default:
-          finish(
+            break;
+          default:
+            finish(
             TaskPhase::Failed,
             result.result && !result.result->error_msg.empty() ?
             result.result->error_msg : "NAV2_EXECUTION_FAILED",
             result.result ? result.result->error_code : 0);
-          break;
-      }
-    };
+            break;
+        }
+      };
     nav_->async_send_goal(goal, options);
   }
 
@@ -265,10 +265,10 @@ private:
       pick_cancel_ = std::make_shared<std::atomic_bool>(false);
       dock_complete_ = std::make_shared<std::atomic_bool>(false);
       pick_future_ = std::async(std::launch::async,
-        [node = pick_node_, object_id = active_->task.pick_target_id,
+          [node = pick_node_, object_id = active_->task.pick_target_id,
           cancel = pick_cancel_, dock_complete = dock_complete_]() {
-          return robot_task_client::pick_at_dock(node, object_id, [cancel]() {
-            return cancel->load() || !rclcpp::ok();
+            return robot_task_executor::pick_at_dock(node, object_id, [cancel]() {
+                     return cancel->load() || !rclcpp::ok();
           }, [dock_complete]() {dock_complete->store(true);});
         });
       transition(TaskPhase::Running, "NAVIGATION_SUCCEEDED_STARTING_APRILTAG_DOCKING");
@@ -288,8 +288,7 @@ private:
         transition(TaskPhase::Running, "APRILTAG_DOCK_SUCCEEDED_STARTING_PICK");
       }
     }
-    if (pick_future_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
-    {
+    if (pick_future_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
       return;
     }
     try {
@@ -337,13 +336,13 @@ private:
   {
     try {
       nav_->async_cancel_goal(active_->goal, [this, id](CancelResponse::SharedPtr reply) {
-        if (!is_active(id)) {
-          return;
-        }
-        if (reply->return_code != CancelResponse::ERROR_NONE || reply->goals_canceling.empty()) {
-          active_->cancel_requested = false;
-          transition(TaskPhase::Running, "NAV2_CANCEL_REJECTED");
-        }
+          if (!is_active(id)) {
+            return;
+          }
+          if (reply->return_code != CancelResponse::ERROR_NONE || reply->goals_canceling.empty()) {
+            active_->cancel_requested = false;
+            transition(TaskPhase::Running, "NAV2_CANCEL_REJECTED");
+          }
       });
     } catch (const std::exception & error) {
       active_->cancel_requested = false;

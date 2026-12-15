@@ -36,7 +36,7 @@
 
 **复发后的验证**　隔离运行 RMS、MQTT 和 Gazebo，经 RMS HTTP 接口从出生点派单至 `ACCESS-B-C02`，再派单至 `CHARGE-01`，后台均收到 `succeeded`。新的 Gazebo 实例再次从出生点派单至 `ACCESS-B-C02`，后台仍收到 `succeeded`。其中一次在下一任务开始时，AMCL 位姿与上一站目标相差约 0.23 m，未验证精确停靠。
 
-**代码位置**　[Gen3 行为树](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/config/navigate_with_corner_recovery.xml) · [Gen3 导航参数](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/config/navigation_overrides.yaml)
+**代码位置**　[Gen3 行为树](robot_client/ros2_ws/src/robots/wheeled/wheeled_navigation/config/wheeled_gen3/navigate_with_corner_recovery.xml) · [Gen3 导航参数](robot_client/ros2_ws/src/robots/wheeled/wheeled_navigation/config/wheeled_gen3/nav2_params.yaml)
 
 ## 3. 车端已无任务，后台还显示上一单“导航执行中”
 
@@ -48,7 +48,7 @@
 
 **验证**　用实际 RMS、MQTT Broker 和模拟 Nav2 执行任务，在导航中重启任务执行器。旧单转为 `interrupted`，下一单到达 Nav2。另验证了丢失终态回执时可从同一订单的快照恢复结果。
 
-**代码位置**　[后台订单对账](rms_server/device/orders.mjs) · [车端 MQTT 快照](robot_client/ros2_ws/src/services/robot_agent/src/mqtt_bridge.cpp) · [任务执行器](robot_client/ros2_ws/src/services/robot_task_client/src/task_executor.cpp)
+**代码位置**　[后台订单对账](rms_server/device/orders.mjs) · [车端 MQTT 快照](robot_client/ros2_ws/src/services/robot_agent/src/mqtt_bridge.cpp) · [任务执行器](robot_client/ros2_ws/src/services/robot_task_executor/src/task_executor.cpp)
 
 ## 4. 仿真控制器重复加载，机器人启动后退出
 
@@ -85,3 +85,250 @@
 **验证**　构建了 `robot_diagnostics` 和 `robot_task_client`，并分别使用它们的真实编译参数检查相关头文件通过。新包构建后，编译数据库出现对应源文件条目。
 
 **代码位置**　[工作区 colcon 默认配置](robot_client/ros2_ws/colcon_defaults.yaml) · [本地 IntelliSense 配置](.vscode/c_cpp_properties.json)
+
+## 7. Gen3 从导航到抓取要两分多钟，先查哪一段
+
+**2026-12-14 · ROS 2 Jazzy · Gazebo 工厂仿真 · B 架第一层第二箱**
+
+同样是“小车停住、机械臂没动”，可能是导航还在转向、对接后没通过静止检查，也可能是 MoveIt 拒绝了轨迹。先找最后一个成功的步骤，再查下一步需要满足的条件。
+
+| 现场看到的现象 | 第一条要找的证据 | 排查记录 |
+|---|---|---|
+| 修改 YAML 后行为没变 | 节点实际读取的参数 | [第 8 节](#8-改了参数为什么没生效) |
+| 车停在通道口，换目标也失败 | 规划器是否报 `Start occupied` | [第 9 节](#9-错误码-205-车没撞墙为什么规划失败) |
+| 已到货架附近，还在原地转 | 行为服务器是否真的执行了 `Running spin` | [第 10 节](#10-原地转了约-50-秒时间花在哪里) |
+| 导航成功，机械臂没动 | 是否进入 `PICKING`，任务的 `detail` 是什么 | [第 11 节](#11-对接成功后机械臂为什么没动) |
+| 夹住后整个仿真变慢 | 接触前后的仿真实时率 | [第 12 节](#12-夹住纸箱后仿真为什么慢了一半) |
+| 机械臂动了，纸箱还在架上 | 纸箱的位移和最低点离架高度 | [第 13 节](#13-机械臂执行成功为什么仍然抓空) |
+
+### 第一步，按任务 ID 找齐日志
+
+[dispatch_pick](robot_client/ros2_ws/src/services/robot_task_client/scripts/dispatch_pick) 提交 `navigate_and_pick`，目标是 `rack_b_l01_c02`。服务返回 `accepted=True` 只说明任务已接收。实际执行由 [task_executor](robot_client/ros2_ws/src/services/robot_task_executor/src/task_executor.cpp) 协调。
+
+在已加载工作区的终端里，先观察任务状态。下面的命令只读数据，不会再次派单。
+
+```bash
+ros2 topic echo /robot/tasks/status
+```
+
+记下 `task_id`，用它找出同一任务的状态变化。下面用最终成功的一单举例，复查时替换成自己的 ID。
+
+```bash
+task_id=pick-b-0c1ca89717ee
+grep -H -F "$task_id" ~/.ros/log/task_executor_*.log
+```
+
+对照同一时间段的 `planner_server`、`controller_server`、`behavior_server`、`opennav_docking` 和 `move_group` 日志。下游节点未必打印任务 ID。多次启动过仿真时，按时间戳核对，避免把上一次的错误算到这一次。
+
+### 第二步，用相邻状态的时间戳相减
+
+将进入 `NAVIGATING` 记为第 0 秒。最终一轮在第 23.35 秒进入 `DOCKING`，第 33.40 秒进入 `PICKING`，第 80.70 秒返回 `SUCCEEDED CARTON_PICKED`。因此对接及检查用时约 10.05 秒，包含等待底盘稳定的时间。
+
+| 阶段，按现实经过时间统计 | 优化前 `pick-b-9fbdaff0dc3c` | 最终复测 `pick-b-0c1ca89717ee` |
+|---|---:|---:|
+| 导航 | 74.68 s | 23.35 s |
+| 对接与抓取前检查 | 8.29 s | 10.05 s |
+| 抓取，包括规划、夹持、抬升和回撤 | 61.00 s | 47.30 s |
+| 总耗时 | 143.97 s | 80.70 s |
+
+**如何读表**　两次成功任务相差约 63 秒，其中约 51 秒来自导航。对接反而多用了约 1.76 秒。先查导航可以获得最大的时间收益。两次运行的总耗时相差约 44%，这个数字不能代表平均提速或抓取成功率。
+
+## 8. 改了参数为什么没生效
+
+**现象**　基础文件里全局膨胀层的 `cost_scaling_factor` 明明写着 `0.6`，运行时却是 `5.0`。
+
+1. 先确认机器人型号和启动入口。普通底盘与 Gen3 曾共用一份基础 YAML。
+2. 分开查询全局、局部两张地图。衰减系数决定代价随距离下降得多快，膨胀半径决定作用范围，单位是米。不要把两行数值混用。
+3. 沿启动脚本追到 launch。旧版在加载基础 YAML 后，又用 `navigation_overrides.yaml` 将两个衰减系数写成了 `5.0`。这解释了为什么只改基础文件没有效果。
+4. 检查是否启动了旧工作区。之前从仓库根目录编译还会扫描到 `vendor/src` 下的 ROS 1 包，出现找不到 `catkin` 的错误。编译 ROS 2 包时从 `robot_client/ros2_ws` 执行，再加载该工作区。
+
+```bash
+ros2 pkg prefix --share wheeled_navigation
+for layer in global local; do
+  node="/${layer}_costmap/${layer}_costmap"
+  ros2 param get "$node" inflation_layer.cost_scaling_factor
+  ros2 param get "$node" inflation_layer.inflation_radius
+done
+ros2 param get /controller_server FollowPath.inflation_cost_scaling_factor
+```
+
+**修改与复查**　[启动脚本](robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh) 通过 `robot_model:=wheeled_gen3` 选择[独立配置目录](robot_client/ros2_ws/src/robots/wheeled/wheeled_navigation/config/wheeled_gen3/)。导航、AMCL、速度平滑各有一份配置。清理了重复键并修正了 `movement_time_allowance` 的拼写。重启后重新查询，当前 Gen3 文件中两层衰减系数均为 `5.0`，半径均为 `0.80 m`。RPP 的膨胀衰减系数应与局部地图一致。旧记录里的 `0.65 m` 是早期运行值。
+
+## 9. 错误码 205 车没撞墙为什么规划失败
+
+**现场**　任务 `pick-b-8483fd0494c9` 还剩 2.64 m，返回 `NAV2_EXECUTION_FAILED`。第 2 节记录了同一通道早期的问题，本次补充实际测量。
+
+1. **查错误属于哪个动作。** 规划器记录从 `(-2.17, 2.60)` 到 `(-1.40, 4.10)` 失败，原因是 `Start occupied`。本机 `ComputePathToPose` 的 205 表示重规划时起点被占用，起点就是车当时所在的位置。
+2. **向前读日志。** RPP 先报 `detected collision ahead`。随后行为服务器执行旋转、后退，两者均被碰撞预测中止。最后规划器拒绝从当前位置重新出发。只看最后一行会漏掉前面的过程。
+3. **停车后比较定位与仿真真值。** 本场景地图和世界坐标已对齐。Gazebo 位置约为 `(-2.111, 2.549)`，TF 位置约为 `(-2.168, 2.557)`。平面误差约 5.8 cm，主要向墙侧偏。换场景必须先确认坐标原点、方向、车体参考点和采样时间一致。
+4. **量车角到墙的距离。** 用车身矩形按实际朝向旋转，再量到墙体的最短距离。按 Gazebo 位姿约 10.1 cm，按定位位姿约 4.3 cm，再计入轮廓外扩后只剩约 1.8 cm。地图每格宽 5 cm，车角和墙可能落入同一格。
+5. **叠加轮廓验证。** 读取两张原始代价地图，在各自坐标系叠加 `published_footprint`。停车后局部轮廓边缘最大代价为 254，表示障碍栅格。全局为 253，处于内切膨胀区。两张图的采样时刻和栅格原点不同，停车后的读数不能还原失败瞬间的每一个栅格。
+
+```bash
+ros2 interface show nav2_msgs/action/ComputePathToPose | grep START_OCCUPIED
+gz model -m wheeled_robot -p
+ros2 run tf2_ros tf2_echo map base_footprint
+```
+
+**处理原则**　先在 RViz 查看全局路径、局部地图、激光和车身轮廓。若路径本身贴墙，检查规划代价和车体余量。若整段墙的激光点都偏向一侧，回到第 1 节排查定位与 TF。保留真实车身尺寸和碰撞检查。后续正向路线通过了该通道，仍需用不同初始位姿复测。
+
+## 10. 原地转了约 50 秒，时间花在哪里
+
+**第一步，区分恢复旋转和主动对齐。** 第 9 节的故障有 `Running spin`。另一次成功任务 `pick-b-a4629a5006da` 用时约 75.85 秒才到预对接点，速度记录显示先倒车约 26 秒，再长时间发出低速转向指令。看到原地转圈时，先查行为服务器有没有执行恢复动作。
+
+**第二步，同时看三处速度。** 在三个终端中分别运行下列命令，观察同一时段的 `linear.x` 和 `angular.z`。负线速度表示倒车，线速度接近零而角速度持续非零意味着原地转向。
+
+```bash
+ros2 topic echo /gen3/cmd_vel_raw
+ros2 topic echo /diff_drive_controller/cmd_vel
+ros2 topic echo /odometry/filtered
+```
+
+| 观察结果 | 下一步 |
+|---|---|
+| 原始指令已很慢 | 检查控制器当前处于跟踪、减速还是朝向对齐 |
+| 原始指令快，平滑后很慢 | 检查速度平滑器上限、加速度和输入频率 |
+| 两路指令接近，里程计明显更慢 | 对照 Gazebo 实际姿态变化，区分底盘跟踪与里程计估计误差 |
+
+**第三步，分轮改动。** 在[Gen3 导航参数](robot_client/ros2_ws/src/robots/wheeled/wheeled_navigation/config/wheeled_gen3/nav2_params.yaml)中做了两轮测试。
+
+| 试验 | 改动 | 结果与下一步 |
+|---|---|---|
+| 原始路线 | 允许倒车，起步转向阈值约 180° | 底盘常收到约 0.08～0.11 rad/s 的转向指令。需要同时查路线和旋转控制 |
+| `pick-b-32274006008e` | Rotation Shim 用上次指令计算速度斜坡，设置 `closed_loop: false`，旋转目标 0.35 → 0.50 rad/s | 转向指令累计约 3.2 秒，但倒车仍约 39 秒，导航 57.74 秒，最后对接偏差超限 |
+| `pick-b-01c2f274c1d6` | Smac 关闭倒车扩展，RPP 关闭倒车跟踪，起步对齐阈值改为 0.785 rad，旋转代价从 3 降到 2 | 正向通过，导航 24.39 秒，原地转向约 5.95 秒，完整抓取成功 |
+
+**最终复测**　以线速度绝对值小于 0.01 m/s、角速度绝对值大于 0.01 rad/s 估算转向时间。最终任务底盘转向指令累计约 5.45 秒。原始指令、平滑后指令、里程计的转向角速度绝对值均值分别约为 0.48、0.48、0.32 rad/s。平滑器在该轮没有明显压低指令。第一轮同时改了反馈方式和目标速度，无法独立量化两者的贡献。
+
+**适用范围**　当前 Gen3 普通规划采用正向路线，恢复行为仍可后退。需要倒车入库时应单独验证规划方向、跟踪方向和起步对齐策略。未放宽 AprilTag 对接验收条件。
+
+## 11. 对接成功后机械臂为什么没动
+
+**现场**　任务 `pick-b-2e82f9c14d3f` 显示 `distance_remaining: 0.0`、`nav_error_code: 0`，最终却返回 `BASE_NOT_SETTLED`。这两个数字只说明导航阶段没有报告错误。
+
+1. 在任务日志中找到 `NAVIGATING → DOCKING → FAILED`。缺少 `PICKING`，先查进入抓取阶段的条件。
+2. 对接日志显示 `Docking was successful!`，约 0.59 秒后任务失败。搜索 `BASE_NOT_SETTLED`，定位到 [sim_pick_server.cpp](robot_client/ros2_ws/src/simulation/robot_sim_evaluation/src/sim_pick_server.cpp)。
+3. 旧逻辑只比较间隔 0.5 秒的两个 Gazebo 位姿。位移超过 5 mm 或旋转超过 0.02 rad 就立即失败。旧日志没记录具体数值，无法区分本次是余速、车身晃动还是角度变化。
+4. 保留原阈值。进入静止检测后先等 0.5 秒取第一帧，再每隔至少 0.5 秒取新帧。连续两个区间都达标才放行，超限清零，总等待上限 5 秒。每次记录位移、转角和连续达标次数。等待期间支持取消，缺少新位姿时单独报错。
+5. 复测 `pick-b-9fbdaff0dc3c` 先后出现 `stable 1/2`、`stable 2/2`，随后进入 `PICKINyao qing cG` 并成功。以后若连续多次超限，先对照底盘速度和漂移量，再决定查制动还是仿真接触。
+
+| 同一阶段可能出现的错误 | 应检查的内容 |
+|---|---|
+| `APRILTAG_LOST_AFTER_DOCKING` | 对接后是否仍收到新鲜的 `/rack_b/dock_pose`，图像时间戳对应的 TF 是否可用 |
+| `APRILTAG_DOCK_ALIGNMENT_OUT_OF_TOLERANCE` | 标签换算到底盘坐标后的平面距离和朝向。当前检查限值为 0.065 m、0.15 rad |
+| `GAZEBO_BASE_OR_CARTON_POSE_UNAVAILABLE` | 世界是否暂停，位姿消息中是否同时包含机器人和目标纸箱 |
+| `BASE_NOT_SETTLED` | 查看连续的 `Base drift`，检查最后一条速度指令和车体实际运动 |
+
+## 12. 夹住纸箱后仿真为什么慢了一半
+
+**先理解测量值。** 实时率 RTF = 仿真经过时间 ÷ 现实经过时间。RTF 为 0.4 时，仿真推进 1 秒约需现实 2.5 秒。一次任务结束后读到 0.53，只能说明采样时慢。要知道从哪一步开始慢，必须对齐动作时间和仿真统计。
+
+### 第一步，从空场景逐项加负载
+
+在独立的 ROS 域和 Gazebo 分区中测试，未连接 RMS 或实车。每次记录所在阶段，并用同一时间窗首尾两条统计消息的 `sim_time` 和 `real_time` 差值计算 RTF。暂停或重置世界后重新开始采样。
+
+```bash
+gz topic -e -t /world/factory_map/stats -n 36
+nvidia-smi --query-gpu=name,utilization.gpu,power.draw --format=csv
+pgrep -af '^gz sim server$'
+```
+
+找到本次仿真的服务端 PID 后，可用 `pidstat -t -u -p <PID> 1 5` 观察每个线程。把 `<PID>` 换成实际数字。单线程接近 100% 时，即使整机 CPU 利用率较低，主循环也可能来不及完成每一步。
+
+| 采样阶段 | RTF | 判断 |
+|---|---:|---|
+| 工厂场景 | 1.00 | 场景单独运行可跟上实时 |
+| 加载机器人 | 0.98 | 机器人静置时影响较小 |
+| 完整系统导航、对接、伸臂 | 0.85～0.90 | 正常运行也有开销，但未复现明显下降 |
+| 夹爪闭合接触纸箱 | 0.39～0.41 | 下降出现在接触阶段 |
+| 抬升、回撤及继续夹持 | 0.43～0.45 | 动作结束后仍慢，优先查持续接触 |
+
+### 第二步，做对照实验，记录没起作用的尝试
+
+| 怀疑因素 | 对照结果 | 决定 |
+|---|---|---|
+| GPU 渲染 | Ogre 日志确认使用 RTX 4080 SUPER。夹持期间 GPU 约 11%～30%，Gazebo 主线程约占一个核心的 94%～95% | 优先排查物理计算。仅凭利用率不能确定具体耗时函数 |
+| 工厂墙体过多 | 在隔离实例静止时移除 508 个墙体碰撞盒，RTF 从 0.953 变为 0.957 | 不改正式工厂地图 |
+| AprilTag 检测负载 | 静止时暂停检测约 0.975，恢复约 0.956 | 保留视觉检测 |
+| CPU 调度 | 静止时限定能效核约 0.815，限定性能核约 0.960 | 有影响，未将特定机器的核心编号写入启动脚本 |
+| 物理步长 | 静止时将 1 ms 改为 2 ms 未见明确收益 | 恢复 1 ms，保留接触计算精度 |
+
+这些短时实验主要在静止状态完成，只用于安排后续排查顺序。没有在持物时逐项重复，也没有测出碰撞检测和约束求解各自的耗时占比。
+
+### 第三步，改接触几何，保留外观和抓取验证
+
+1. 检查 Robotiq 2F-85 的模型。视觉使用 DAE，指尖碰撞使用 STL。夹持时左右指尖持续与纸箱接触，物理引擎还需要处理摩擦和关节约束。
+2. 从 STL 量得左右夹持面位于各自指尖坐标系的 `x = ±25.26 mm`。[Gen3 启动文件](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/launch/wheeled_gen3_simulation.launch.py) 展开 Xacro 后，为每个指尖生成夹持面和指根两个碰撞盒。[共用启动文件](robot_client/ros2_ws/src/robots/wheeled/wheeled_simulation/launch/wheeled_simulation.launch.py) 接收展开后的模型。直接查看厂商 Xacro 仍会看到 STL。
+3. 对比替换前后的 XML，去掉这两处碰撞定义后其余内容一致。外观、关节、质量和惯量都保留。盒体是近似几何，换夹爪或货物尺寸时要重新核对接触位置。
+4. 先保持原控制器参数测试。`pick-b-01c2f274c1d6` 成功抬升 3 cm，回撤时 RTF 约 0.78。说明简化指尖有实际收益。
+5. 再看夹爪反馈。旧日志曾记录 `Gripper stopped at 0.314 rad after timeout`。旧程序等待 Action 结果最多 8 秒，取消后还要确认关节是否停住。简化后夹持角稳定在约 0.31 rad，速度已足够低。[控制器配置](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/config/controllers.yaml) 保留 `allow_stalling: true` 和 0.001 rad/s 的速度阈值，将 `stall_timeout` 从 1 秒调到 0.5 秒。上层仍保留 8 秒超时兜底。
+
+**最终复测**　从接近轨迹执行完成到抬升开始约 1.85 秒，期间包含夹爪动作和状态确认。抬升和回撤附近的采样窗口约为 0.77～0.86，任务结束后的窗口约为 0.94。关节停滞只允许进入抬升测试，是否夹住仍要检查纸箱。
+
+## 13. 机械臂执行成功为什么仍然抓空
+
+**先区分三个结果。** MoveIt 的 `Execute request success!` 表示轨迹执行完成。夹爪停滞表示关节停止运动。只有纸箱离开货架并随夹爪回撤，任务才返回 `CARTON_PICKED`。
+
+### 情况一，预抓取轨迹没有通过检查
+
+1. `pick-b-776c4c334da0` 和 `pick-b-e2777f891264` 都返回 `PREGRASP_PLAN_FAILED`。向前搜索 `ValidateSolution` 和 `Found a contact`，发现候选轨迹中的指尖会碰到 `pick_factory_rack_b`。这两轮在执行前停止，不能据此断言机器人已经撞上货架。
+2. 有些失败在上层只收到通用错误码 `99999`。只匹配 `INVALID_MOTION_PLAN` 可能错过重规划机会。还观察到相同目标的预抓取执行时间从约 25 秒到 54 秒不等。
+3. [PickExecutor::move_to_pose](robot_client/ros2_ws/src/manipulation/robot_manipulation/src/pick_executor.cpp) 现在从同一静止起点最多请求 6 条候选轨迹。每次发起规划前检查取消状态和 5 秒时间预算，已发出的请求可能晚于预算返回。只比较规划成功、轨迹非空且预计时长为正的候选，选最短的一条执行一次。没有有效候选就报错，保留碰撞检查和原速度上限。
+4. 最终一轮选中的轨迹预计 23.43 秒，现实执行约 27.11 秒。规划给出的是轨迹时间，实际等待还受仿真实时率和执行开销影响。
+
+### 情况二，动作完成但纸箱被推走
+
+| 任务 | 实测现象 | 如何判断 |
+|---|---|---|
+| `pick-b-92e96a8e76eb` | 夹爪接近全闭，重试时出现关节越界和起始状态碰撞 | 最后一条错误来自重试。要回看第一次闭合与抬升发生了什么 |
+| `pick-b-c1a17866e3da` | 纸箱沿 Y 移动约 9 cm，Z 增量为 0 | 纸箱被推走，抬升失败 |
+| `pick-b-84a577b3aee0` | 将工具偏移从 0.124 m 改到 0.146 m，减少伸入 22 mm。纸箱沿 X 偏移 5.9 cm，仍未抬起 | 这次实验未解决抓空，已恢复原抓取深度 |
+| `pick-b-0c1ca89717ee` | 纸箱位移约为 `(0, 0.033, 0.030) m`，最低点离架 3 cm，回撤检查通过 | 确认纸箱随夹爪运动 |
+
+[抓取验证代码](robot_client/ros2_ws/src/simulation/robot_sim_evaluation/src/sim_pick_server.cpp) 除了检查纸箱中心上升量，还根据纸箱姿态计算最低角点。纸箱倾斜时中心可能升高，但一个角仍压在货架上。当前要求中心至少上升 6 mm、最低点离架至少 4 mm、水平偏移不超过 5 cm。回撤时还要求纸箱沿退出方向移动至少 8 cm，且高度和横向偏移在允许范围内。
+
+## 14. 下次如何复测，哪些问题还没解决
+
+**固定测试条件。** 本轮使用独立 Gazebo 实例，从工厂原点出发，预对接点为 `(-1.399, 4.10, 1.570796)`，单位为米、米、弧度。目标为 `rack_b_l01_c02`。没有连接 RMS 或实车。对照时保持初始车姿、纸箱位置、机械臂收拢姿态和图形界面负载一致。
+
+1. 确认当前终端只连接测试仿真。记录提交版本、未提交的配置差异和节点实际参数。每轮开始前恢复纸箱和机器人初始状态。
+2. 先启动第 7、10、12 节的采样，再在仿真工作区运行一次 `ros2 run robot_task_client dispatch_pick`。保存接单 ID，等到终态后再开始下一轮。
+3. 同时记录成功和失败。建议用相同配置连续做 10 轮，分别统计成功率、成功任务耗时中位数、最长耗时及失败阶段。启动失败单独记，避免和已接单任务混在一起。
+4. 每次只改一组相关参数。若新设置让单次运行更快，却增加抓空、贴墙或丢标签的次数，先恢复上一组已验证配置，再做对照。
+
+| 任务 ID / 版本 | 导航 s | 转向 s | 对接及检查 s | 夹持 RTF | 离架高度 | 总耗时 s | 终态及第一条异常 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `pick-b-0c1ca89717ee` / 本轮最终配置 | 23.35 | 5.45 | 10.05 | 0.77～0.86 | 30 mm | 80.70 | `SUCCEEDED CARTON_PICKED` |
+
+**仍待验证**
+
+- 最终配置完成了一次完整成功测试。中间配置出现过标签丢失、对接偏差超限、预抓取规划失败和抓空。仍需重复测试，尤其要记录夹爪闭合前纸箱是否已移动。
+- 一次隔离启动中，`velocity_smoother/change_state` 响应超时，尚未派单。复现时先查 `ros2 lifecycle get /velocity_smoother` 和生命周期管理器日志。
+- 最终任务返回成功后，Gazebo 和 MoveIt 在关闭阶段均记录了 `Segmentation fault`。应单独复现启动后直接退出、空闲退出和持物退出，保留调用栈及退出顺序。尚未确定原因。
+
+## 15. 安装腕部相机后，对接成功但机械臂没有动作
+
+**现场**　2026-12-15，任务 `pick-b-1d65b3b2461d` 从 `DOCKING` 转到 `PICKING`，随后返回 `PREGRASP_PLAN_FAILED`。
+
+**排查过程**
+
+1. 先按任务 ID 查状态。进入 `PICKING` 说明导航、对接和抓取前的到位检查都已通过。
+2. 查同一时间的 `move_group` 日志。最早的失败发生在 `CheckStartStateCollision`，腕部相机同时与腕座 `gen3_bracelet_link`、夹爪底座 `gen3_robotiq_85_base_link` 接触。此时还没有生成轨迹，延长执行超时无法解决。
+3. 展开 Xacro，沿相机和夹爪底座向上查父关节。两者固定在末端，末端又固定在腕座上，三者相对位置不随机械臂运动改变。
+
+**修复**　在 [MoveIt SRDF](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_moveit_config/config/wheeled_gen3.srdf) 中仅允许这两对固定件接触。保留相机碰撞盒，继续检查手指、其他活动连杆和货架。更换支架后需重新核对。
+
+**复测**　两轮均通过预抓取规划，后续结果不同。
+
+| 任务 | 结果 | 判断依据 |
+|---|---|---|
+| `pick-b-6204c3999e77` | 闭爪后抬升失败 | 抬升路径完成率为 0%，重试时夹爪与 B 架发生规划碰撞。最终错误仍是预抓取失败，要回看首次抬升日志 |
+| `pick-b-37b112b8bbf7` | `SUCCEEDED CARTON_PICKED` | 纸箱最低点离架 30 mm，回撤验证通过，全程约 87.4 秒 |
+
+本轮抓取目标仍取自 Gazebo。腕部视觉定位已单独验证，尚未用于这两轮抓取。最后一轮退出时 MoveIt 和 Gazebo 仍报段错误，见第 14 节。
+
+## 16. 一键启动后对接服务停在 inactive
+
+**排查**　启动日志出现 `failed to send response to /docking_server/change_state (timeout)`。执行 `ros2 lifecycle get /bt_navigator` 得到 `active`，但 `ros2 lifecycle get /docking_server` 得到 `inactive`。此时即使派单服务已经出现，对接流程也未就绪。
+
+**处理和验证**　在 [对接启动文件](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/launch/rack_docking.launch.py) 中将生命周期管理器延后 2 秒启动，给服务发现留出时间。重启后对接服务进入 `active`。日志能确认响应超时，尚不能证明 DDS 发现延迟是唯一原因。后续复测要单独记录冷启动成功率。

@@ -1,0 +1,7 @@
+# Start only after visual docking and alignment.
+string object_id
+---
+string detail
+---
+# True once the stationary base and reachable object have been checked.
+bool ready_to_pick

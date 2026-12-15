@@ -74,6 +74,14 @@ robot_ready() {
         grep -Eq '^diff_drive_controller[[:space:]].*[[:space:]]active[[:space:]]*$' <<< "$controllers"
 }
 
+pick_ready() {
+    timeout 5 ros2 lifecycle get /bt_navigator | grep -Eq '^active[[:space:]]' &&
+        timeout 5 ros2 lifecycle get /docking_server | grep -Eq '^active[[:space:]]' &&
+        timeout 5 ros2 action info /move_action | grep -Eq '^Action servers: [1-9]' &&
+        timeout 5 ros2 action info /robot/manipulation/pick | grep -Eq '^Action servers: [1-9]' &&
+        timeout 5 ros2 service list -t | grep -Fx '/robot/tasks/submit [robot_interfaces/srv/SubmitTask]' >/dev/null
+}
+
 if factory_ready || timeout 5 ros2 node list --no-daemon | grep -Fx '/controller_manager' >/dev/null; then
     echo "当前环境已有工厂世界或控制器，请先停止旧仿真实例。" >&2
     exit 1
@@ -92,6 +100,8 @@ esac
 
 nav_profile=()
 amcl_profile=()
+exploration="${SIM_EXPLORE:-false}"
+start_pick_stack=false
 robot_package=wheeled_simulation
 robot_launch=wheeled_simulation.launch.py
 case "${SIM_WITH_ARM:-false}" in
@@ -107,15 +117,21 @@ case "${SIM_WITH_ARM:-false}" in
             fi
             export GZ_SIM_RESOURCE_PATH="$(dirname "$share")${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
         done
-        profile_dir="$(ros2 pkg prefix --share "$robot_package")/config"
-        if ! smac_share="$(ros2 pkg prefix --share nav2_smac_planner 2>/dev/null)"; then
-            echo "Gen3 导航缺少 nav2_smac_planner。" >&2
-            exit 1
+        nav_profile=(robot_model:=wheeled_gen3)
+        amcl_profile=("${nav_profile[@]}" stationary_updates:=true "odom_topic:=$odom_topic")
+        if [[ "$exploration" == false ]]; then
+            start_pick_stack=true
+            for package in wheeled_gen3_moveit_config robot_task_client robot_bringup robot_sim_evaluation robot_task_executor robot_tag_detection robot_pose_estimation; do
+                if ! ros2 pkg prefix "$package" >/dev/null 2>&1; then
+                    echo "Gen3 抓取缺少 $package，请先构建该包。" >&2
+                    exit 1
+                fi
+            done
+            if timeout 5 ros2 node list --no-daemon | grep -Ex '/(move_group|task_executor|sim_pick_server)' >/dev/null; then
+                echo "请先停止旧的 MoveIt 和任务执行器，Gen3 仿真会自动启动它们。" >&2
+                exit 1
+            fi
         fi
-        nav_profile=("profile_overrides:=$profile_dir/navigation_overrides.yaml"
-                     "nav_to_pose_bt:=$profile_dir/navigate_with_corner_recovery.xml"
-                     "lattice_filepath:=$smac_share/sample_primitives/5cm_resolution/0.5m_turning_radius/diff/output.json")
-        amcl_profile=("amcl_overrides:=$profile_dir/amcl_overrides.yaml" stationary_updates:=true "odom_topic:=$odom_topic")
         ;;
     *) echo "SIM_WITH_ARM 必须为 false、true 或 gen3。" >&2; exit 1 ;;
 esac
@@ -126,7 +142,6 @@ wait_ready 'Gazebo 工厂世界' factory_ready
 start_launch "$robot_package" "$robot_launch" world_name:=factory_map "$@" "use_ekf:=$use_ekf"
 wait_ready '机器人控制器' robot_ready
 
-exploration="${SIM_EXPLORE:-false}"
 if [[ "$exploration" == true ]]; then
     start_launch wheeled_navigation exploration.launch.py \
         "save_path:=${SIM_EXPLORE_SAVE_PATH:-$PWD/explored_factory}"
@@ -134,8 +149,10 @@ else
     start_launch wheeled_navigation localization.launch.py "${amcl_profile[@]}"
 fi
 start_launch wheeled_navigation navigation.launch.py "odom_topic:=$odom_topic" "exploration:=$exploration" "${nav_profile[@]}"
-if [[ "$robot_package" == wheeled_gen3_simulation && "$exploration" == false ]]; then
-    start_launch wheeled_gen3_simulation rack_docking.launch.py
+if [[ "$start_pick_stack" == true ]]; then
+    start_executor=true
+    if [[ -n "${MQTT_BROKER_HOST:-}" ]]; then start_executor=false; fi
+    start_launch robot_bringup gen3_tasks.launch.py "start_executor:=$start_executor"
 fi
 
 if [[ -n "${MQTT_BROKER_HOST:-}" ]]; then
@@ -144,6 +161,11 @@ if [[ -n "${MQTT_BROKER_HOST:-}" ]]; then
     start_launch robot_agent telemetry.launch.py \
         "broker_host:=$MQTT_BROKER_HOST" "broker_port:=${MQTT_BROKER_PORT:-1883}" \
         "robot_id:=${MQTT_ROBOT_ID:-factory-amr-01}" use_sim_time:=true "accept_orders:=$accept_orders"
+fi
+
+if [[ "$start_pick_stack" == true ]]; then
+    wait_ready 'Nav2、AprilTag 对接、MoveIt 和派单服务' pick_ready
+    echo "Gen3 抓取已就绪：ros2 run robot_task_client dispatch_pick"
 fi
 
 wait -n "${launch_pids[@]}"
