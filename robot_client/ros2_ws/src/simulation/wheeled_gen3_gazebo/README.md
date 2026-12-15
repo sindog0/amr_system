@@ -115,3 +115,44 @@ Gen3 仿真自动启动 `carton_localizer`。对接后保持收拢观察姿态�
 仅有一个候选时另发 `/perception/carton_pose`（PoseStamped）。
 无点云或缺少同步 TF 时不发布，使用时需检查时间戳。该节点不识别物料编号，
 尚未替换抓取执行器的目标来源。
+
+### 多帧定位与误差评估
+
+[定位参数](../../perception/robot_pose_estimation/config/perception.yaml) 由 Gen3 启动文件加载。
+连续 5 帧各有一个候选，任意两帧中心距离不超过 5 mm、偏航差不超过 3° 时，
+节点向 `/perception/carton_pose_stable` 发布中心均值和偏航圆均值，时间戳取最新点云。
+帧间隔超过 0.25 秒、空帧或多目标会中断累积。使用者需检查消息年龄不超过 0.5 秒。
+仿真桥和订阅端对点云使用可靠传输。单独运行节点时默认使用传感器 QoS。
+
+在已构建并加载工作空间的终端中，让仿真车直接停在 B 架前。先关闭其他仿真实例。
+从仓库根目录运行以下命令，无需派单。
+
+```bash
+SIM_WITH_ARM=gen3 ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh \
+  camera_rtsp:=false spawn_x:=-1.399 spawn_y:=4.60 spawn_yaw:=1.570796
+```
+
+另开终端加载同一工作空间，保持底盘和机械臂静止。
+
+```bash
+source robot_client/ros2_ws/install/setup.bash
+ros2 topic echo /perception/carton_pose_stable --once
+ros2 run robot_sim_evaluation carton_pose_eval
+```
+
+评估节点单独读取 Gazebo 的底盘和纸箱位姿，选用与点云相差不超过 20 ms 的真值，
+转到车体坐标系后比较纸箱中心和朝向。当前 B 架模型沿 +Y 方向表示深度。
+默认对 `rack_b_l01_c02` 采集 10 个稳定输出，以三维距离和偏航误差的最大值判定。
+退出码 0 表示通过，1 表示超过阈值，2 表示配置异常或连续 5 秒没有匹配样本。
+可用 `--ros-args -p samples:=20 -p timeout_s:=10.0` 改变评估样本量和等待时间。
+评估程序不会把真值发布回定位节点。
+
+静态仿真回归记录，位移相对纸箱原位，坐标轴取 Gazebo 世界系。
+
+| X / Y 位移 (mm) | 偏转 | 最大位置误差 | 最大偏航误差 |
+|---|---:|---:|---:|
+| 0 / 0 | 0° | 0.497 mm | 0.045° |
+| −30 / +30 | +10° | 0.474 mm | 0.076° |
+| +30 / −30 | −10° | 0.419 mm | 0.031° |
+
+各组包含 10 个滑动窗口输出，窗口之间有重叠。这些数据仅代表当前模型、视角及静止条件。

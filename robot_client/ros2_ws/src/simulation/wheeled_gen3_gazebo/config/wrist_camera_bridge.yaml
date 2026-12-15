@@ -33,5 +33,6 @@
   ros_type_name: sensor_msgs/msg/PointCloud2
   gz_type_name: gz.msgs.PointCloudPacked
   direction: GZ_TO_ROS
-  qos_profile: SENSOR_DATA
+  # Use the bridge default reliable publisher for large point clouds.
+  publisher_queue: 2
   lazy: true

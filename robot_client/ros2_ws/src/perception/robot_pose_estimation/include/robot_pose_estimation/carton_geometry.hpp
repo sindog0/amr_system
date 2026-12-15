@@ -9,6 +9,7 @@ struct Detection {Point center; double yaw;};
 struct Geometry
 {
   Point lower, upper, size;
+  size_t min_points = 40;
   std::vector<Detection> detect(const std::vector<Point> & points) const;
 };
 }

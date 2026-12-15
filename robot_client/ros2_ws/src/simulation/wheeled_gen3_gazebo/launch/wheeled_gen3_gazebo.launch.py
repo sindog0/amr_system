@@ -58,6 +58,10 @@ def generate_launch_description():
     )
     localizer = Node(
         package="robot_pose_estimation", executable="carton_localizer",
-        parameters=[{"use_sim_time": True}], output="screen",
+        parameters=[
+            PathJoinSubstitution([FindPackageShare('robot_pose_estimation'),
+                                  'config', 'perception.yaml']),
+            {"use_sim_time": True, "reliable_cloud": True},
+        ], output="screen",
     )
     return LaunchDescription([robot, controllers, camera_bridge, localizer])

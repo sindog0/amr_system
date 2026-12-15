@@ -1,4 +1,4 @@
-#include "carton_geometry.hpp"
+#include "robot_pose_estimation/pose_filter.hpp"
 #include <deque>
 #include <geometry_msgs/msg/pose_array.hpp>
 #include <rclcpp/rclcpp.hpp>
@@ -18,6 +18,15 @@ public:
   CartonLocalizer()
   : Node("carton_localizer"), buffer_(get_clock()), listener_(buffer_)
   {
+    const int minimum = declare_parameter("min_points", 40);
+    if (minimum < 3) {throw std::invalid_argument("min_points must be at least 3");}
+    geometry_.min_points = minimum;
+    max_age_ = declare_parameter("max_pose_age_s", 0.5);
+    filter_.emplace(carton::FilterOptions{
+      declare_parameter("stable_frames", 5),
+      declare_parameter("position_spread_m", 0.005),
+      declare_parameter("yaw_spread_deg", 3.0),
+      declare_parameter("max_frame_gap_s", 0.25), max_age_});
     geometry_.lower = triple("roi_min", {0.38, -0.48, 0.638});
     geometry_.upper = triple("roi_max", {1.25, 0.48, 0.86});
     geometry_.size = triple("carton_width_depth_height", {0.055, 0.090, 0.070});
@@ -27,8 +36,11 @@ public:
       }
     }
     poses_ = create_publisher<Poses>("/perception/cartons", 1);
+    stable_ = create_publisher<Pose>("/perception/carton_pose_stable", 1);
     single_ = create_publisher<Pose>("/perception/carton_pose", 1);
-    sub_ = create_subscription<Cloud>("/wrist_camera/points", rclcpp::SensorDataQoS(),
+    auto qos = rclcpp::SensorDataQoS();
+    if (declare_parameter("reliable_cloud", false)) {qos.reliable();}
+    sub_ = create_subscription<Cloud>("/wrist_camera/points", qos,
         [this](Cloud::ConstSharedPtr cloud) {
           pending_.push_back(cloud);
           if (pending_.size() > 5) {pending_.pop_front();}
@@ -51,7 +63,8 @@ private:
       auto cloud = pending_[i];
       const rclcpp::Time stamp(cloud->header.stamp);
       const auto age = (now() - stamp).seconds();
-      if (!stamp.nanoseconds() || age < 0 || age > 0.4) {
+      if (age < 0 && age > -max_age_) {continue;}
+      if (!stamp.nanoseconds() || age < 0 || age > max_age_) {
         pending_.erase(pending_.begin() + i);
         continue;
       }
@@ -66,10 +79,22 @@ private:
       try {
         publish(*cloud, base);
       } catch (const std::exception & e) {
+        filter_->reset();
         RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "%s", e.what());
       }
       return;
     }
+  }
+
+  static geometry_msgs::msg::Pose to_pose(const carton::Detection & detection)
+  {
+    geometry_msgs::msg::Pose pose;
+    pose.position.x = detection.center[0];
+    pose.position.y = detection.center[1];
+    pose.position.z = detection.center[2];
+    pose.orientation.z = std::sin(detection.yaw / 2);
+    pose.orientation.w = std::cos(detection.yaw / 2);
+    return pose;
   }
 
   void publish(const Cloud & cloud, const tf2::Transform & base)
@@ -87,13 +112,17 @@ private:
     Poses poses;
     poses.header.frame_id = "base_footprint";
     poses.header.stamp = cloud.header.stamp;
-    for (const auto & detection : geometry_.detect(points)) {
-      auto & pose = poses.poses.emplace_back();
-      pose.position.x = detection.center[0];
-      pose.position.y = detection.center[1];
-      pose.position.z = detection.center[2];
-      pose.orientation.z = std::sin(detection.yaw / 2);
-      pose.orientation.w = std::cos(detection.yaw / 2);
+    const auto candidates = geometry_.detect(points);
+    for (const auto & detection : candidates) {
+      poses.poses.push_back(to_pose(detection));
+    }
+    const auto stable = filter_->update(
+      rclcpp::Time(cloud.header.stamp).nanoseconds(), now().nanoseconds(), candidates);
+    if (stable) {
+      Pose pose;
+      pose.header = poses.header;
+      pose.pose = to_pose(*stable);
+      stable_->publish(pose);
     }
     poses_->publish(poses);
     if (poses.poses.size() == 1) {
@@ -104,6 +133,9 @@ private:
     }
   }
 
+  double max_age_;
+  std::optional<carton::PoseFilter> filter_;
+  rclcpp::Publisher<Pose>::SharedPtr stable_;
   carton::Geometry geometry_;
   tf2_ros::Buffer buffer_;
   tf2_ros::TransformListener listener_;

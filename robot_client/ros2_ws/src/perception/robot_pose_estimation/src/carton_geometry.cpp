@@ -1,4 +1,4 @@
-#include "carton_geometry.hpp"
+#include "robot_pose_estimation/carton_geometry.hpp"
 #include <algorithm>
 #include <cmath>
 #include <optional>
@@ -21,9 +21,9 @@ double quantile(std::vector<double> & values, double fraction)
   return values[i] + (next - values[i]) * (index - i);
 }
 
-std::optional<Detection> fit(const Cloud & points, const Point & size)
+std::optional<Detection> fit(const Cloud & points, const Point & size, size_t min_points)
 {
-  if (points.size() < 40) {return {};}
+  if (points.size() < min_points) {return {};}
   const double width = size[0], depth = size[1], height = size[2];
   for (int axis = 0; axis < 3; ++axis) {
     auto [lo, hi] = std::minmax_element(points.begin(), points.end(),
@@ -46,7 +46,7 @@ std::optional<Detection> fit(const Cloud & points, const Point & size)
     }
     if (candidate.size() > face.size()) {face.swap(candidate);}
   }
-  if (face.size() < 40 || face.size() * 4 < points.size()) {return {};}
+  if (face.size() < min_points || face.size() * 4 < points.size()) {return {};}
 
   std::vector<cv::Point2f> xy;
   for (auto p : face) {
@@ -100,7 +100,7 @@ std::vector<Detection> Geometry::detect(const Cloud & points) const
       grid(pixel(p)) = 1;
     }
   }
-  if (cropped.size() < 40) {return {};}
+  if (cropped.size() < min_points) {return {};}
   cv::dilate(grid, grid, cv::Mat());
   cv::Mat1i labels;
   std::vector<Cloud> groups(cv::connectedComponents(grid, labels));
@@ -109,7 +109,7 @@ std::vector<Detection> Geometry::detect(const Cloud & points) const
   }
   std::vector<Detection> result;
   for (const auto & group : groups) {
-    if (auto pose = fit(group, size)) {result.push_back(*pose);}
+    if (auto pose = fit(group, size, min_points)) {result.push_back(*pose);}
   }
   return result;
 }
