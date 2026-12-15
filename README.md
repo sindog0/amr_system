@@ -19,44 +19,42 @@ robot_client ──MQTT──▶ rms_server ──HTTP/WS──▶ rms_web
 
 见 [RMS 浏览器监控启动说明](rms_server/README.md)。
 
+## 启动 Gen3 仿真
+
+在仓库根目录运行。首次安装请先按 [Gen3 模型说明](robot_client/ros2_ws/src/simulation/wheeled_gen3_gazebo/README.md) 准备厂商模型。
+
+```bash
+cd robot_client/ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-up-to robot_bringup
+source install/setup.bash
+SIM_WITH_ARM=gen3 ./src/bringup/robot_bringup/scripts/start_simulation.sh
+```
+
+启动脚本统一放在 `src/bringup/robot_bringup/scripts/`，旧路径 `src/simulation/scripts` 是兼容链接。
+仿真使用 `wheeled_localization` 的 EKF，参数见 [ekf.yaml](robot_client/ros2_ws/src/robots/wheeled/wheeled_localization/config/ekf.yaml)。
+单独启动 EKF 默认使用系统时间，仿真入口会传入 `use_sim_time:=true`。
+
 ## 目录结构
 
 ```
 robot_system/
 ├── robot_client/ros2_ws/src/
-│   ├── common/                     # 依赖最底层，平台无关
-│   │   ├── robot_interfaces/       # 只放 msg/srv/action
-│   │   ├── robot_abstraction/      # C++ 纯虚 HAL 接口契约
-│   │   └── robot_utils/            # 数学/配置/日志
-│   ├── navigation/
-│   │   └── robot_navigation/       # 共享 Nav2 底座：launch/通用参数/插件
-│   ├── robots/                     # 平台成套实现
-│   │   ├── wheeled/
-│   │   │   ├── wheeled_description/
-│   │   │   ├── wheeled_hardware/   # HAL 实现：驱动
-│   │   │   ├── wheeled_control/    # 差速控制
-│   │   │   ├── wheeled_docking/    # 充电桩/产线对接
-│   │   │   ├── wheeled_navigation/ # 平台导航参数/插件
-│   │   │   └── wheeled_simulation/
-│   │   └── quadruped/
-│   │       ├── quadruped_description/
-│   │       ├── quadruped_hardware/
-│   │       ├── quadruped_control/  # 步态/MPC
-│   │       ├── quadruped_navigation/
-│   │       └── quadruped_simulation/
-│   ├── application/                # 业务（行为树插件）
-│   │   ├── robot_task/             # 通用 BT/状态机执行引擎
-│   │   ├── robot_delivery/         # 配送 BT 子树
-│   │   └── robot_inspection/       # 巡检 BT 子树
-│   ├── services/                   # 系统服务
-│   │   ├── robot_agent/            # 身份/注册/心跳/能力上报
-│   │   ├── robot_communication/    # 传输 MQTT/gRPC
-│   │   ├── robot_safety/           # 急停/安全降级
-│   │   ├── robot_diagnostics/
-│   │   └── robot_storage/
-│   ├── simulation/
-│   │   └── factory_simulation/     # 世界/环境，机器人由 launch 注入
-│   └── robot_bringup/              # 组合根，唯一允许依赖全部
+│   ├── bringup/robot_bringup/      # 一键启动脚本和任务栈 launch
+│   ├── common/robot_interfaces/    # msg、srv、action
+│   ├── robots/wheeled/
+│   │   ├── wheeled_description/    # 本体模型
+│   │   ├── wheeled_localization/   # 轮速和 IMU 融合
+│   │   ├── wheeled_navigation/     # AMCL、Nav2 和探索
+│   │   └── wheeled_gen3_moveit_config/
+│   ├── perception/                 # AprilTag 检测、纸箱三维定位
+│   ├── manipulation/               # MoveIt 抓取执行
+│   ├── services/                   # MQTT、诊断、派单、任务执行
+│   └── simulation/
+│       ├── factory_world/          # 工厂世界与地图
+│       ├── wheeled_gazebo/         # 底盘、四轴样车、传感器及桥接
+│       ├── wheeled_gen3_gazebo/    # Gen3、夹爪及腕部相机
+│       └── robot_sim_evaluation/   # 仿真位姿、碰撞场景及离架验证
 │
 ├── rms_server/                     # 服务端按业务域切分
 │   ├── api/                        # REST/WS 网关

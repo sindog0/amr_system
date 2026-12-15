@@ -8,7 +8,7 @@
 
 ## ADR-002 双平台成套 + 单一 HAL
 
-每个平台是成套包（description/hardware/control/navigation/simulation），但共享 `common/robot_abstraction` 的唯一接口契约。
+每个平台是成套包（description/hardware/control/navigation/localization），但共享 `common/robot_abstraction` 的唯一接口契约。
 
 理由：异构平台的运动、传感、BMS 差异极大，成套化让平台代码可独立演进；HAL 保证上层与业务对具体平台零感知。
 
@@ -40,8 +40,10 @@
 
 ## ADR-007 仿真分层
 
-- `simulation/factory_simulation`：世界与静态环境，**不引用具体机器人、不依赖 application/services**。
-- `robots/<平台>/*_simulation`：平台模型与 spawn 配置，由 launch 注入世界。
+- `simulation/factory_world`：世界与静态环境，**不引用具体机器人、不依赖 application/services**。
+- `simulation/*_gazebo`：平台模型与 spawn 配置，由 launch 注入世界。
+- `robots/wheeled/wheeled_localization` 提供 EKF。仿真启动时显式开启仿真时钟。
+- `bringup/robot_bringup/scripts` 负责组合世界、机器人、导航和任务节点。
 
 理由：防止仿真包变成"依赖一切"的汇聚点。
 

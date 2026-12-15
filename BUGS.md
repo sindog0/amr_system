@@ -16,7 +16,7 @@
 
 **验证**　历史 RViz 截图中，多处货架边缘的雷达点一度贴近黑色占用边界，另有截图仍出现局部错位。没有完整的路线复测或定量误差记录。复查时用同一段扫描分别观察底盘坐标系和 `map` 坐标系，同时检查初始位姿、扫描时间戳及 TF，再比较静止、直行和转弯时多处墙面的对齐情况。
 
-**代码位置**　[定位启动修复](https://github.com/sindog0/amr_system/commit/9bad4cc) · [Nav2 仿真时间和里程计修复](https://github.com/sindog0/amr_system/commit/2332f9b) · [EKF 参数](robot_client/ros2_ws/src/robots/wheeled/wheeled_simulation/config/ekf.yaml)
+**代码位置**　[定位启动修复](https://github.com/sindog0/amr_system/commit/9bad4cc) · [Nav2 仿真时间和里程计修复](https://github.com/sindog0/amr_system/commit/2332f9b) · [EKF 参数](robot_client/ros2_ws/src/robots/wheeled/wheeled_localization/config/ekf.yaml)
 
 ## 2. Gen3 在通道开口处停住，换目标仍然失败
 
@@ -60,7 +60,7 @@
 
 **验证**　后续 Gazebo 联调中控制器成功加载并进入 active，Gen3 仿真模型执行了两段导航。
 
-**代码位置**　[重复加载修复](https://github.com/sindog0/amr_system/commit/9bad4cc) · [仿真一键启动脚本](robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh)
+**代码位置**　[重复加载修复](https://github.com/sindog0/amr_system/commit/9bad4cc) · [仿真一键启动脚本](robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh)
 
 ## 5. 仿真启动后网页打不开，或页面里没有机器人
 
@@ -152,7 +152,7 @@ done
 ros2 param get /controller_server FollowPath.inflation_cost_scaling_factor
 ```
 
-**修改与复查**　[启动脚本](robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh) 通过 `robot_model:=wheeled_gen3` 选择[独立配置目录](robot_client/ros2_ws/src/robots/wheeled/wheeled_navigation/config/wheeled_gen3/)。导航、AMCL、速度平滑各有一份配置。清理了重复键并修正了 `movement_time_allowance` 的拼写。重启后重新查询，当前 Gen3 文件中两层衰减系数均为 `5.0`，半径均为 `0.80 m`。RPP 的膨胀衰减系数应与局部地图一致。旧记录里的 `0.65 m` 是早期运行值。
+**修改与复查**　[启动脚本](robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh) 通过 `robot_model:=wheeled_gen3` 选择[独立配置目录](robot_client/ros2_ws/src/robots/wheeled/wheeled_navigation/config/wheeled_gen3/)。导航、AMCL、速度平滑各有一份配置。清理了重复键并修正了 `movement_time_allowance` 的拼写。重启后重新查询，当前 Gen3 文件中两层衰减系数均为 `5.0`，半径均为 `0.80 m`。RPP 的膨胀衰减系数应与局部地图一致。旧记录里的 `0.65 m` 是早期运行值。
 
 ## 9. 错误码 205 车没撞墙为什么规划失败
 
@@ -258,10 +258,10 @@ pgrep -af '^gz sim server$'
 ### 第三步，改接触几何，保留外观和抓取验证
 
 1. 检查 Robotiq 2F-85 的模型。视觉使用 DAE，指尖碰撞使用 STL。夹持时左右指尖持续与纸箱接触，物理引擎还需要处理摩擦和关节约束。
-2. 从 STL 量得左右夹持面位于各自指尖坐标系的 `x = ±25.26 mm`。[Gen3 启动文件](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/launch/wheeled_gen3_simulation.launch.py) 展开 Xacro 后，为每个指尖生成夹持面和指根两个碰撞盒。[共用启动文件](robot_client/ros2_ws/src/robots/wheeled/wheeled_simulation/launch/wheeled_simulation.launch.py) 接收展开后的模型。直接查看厂商 Xacro 仍会看到 STL。
+2. 从 STL 量得左右夹持面位于各自指尖坐标系的 `x = ±25.26 mm`。[Gen3 启动文件](robot_client/ros2_ws/src/simulation/wheeled_gen3_gazebo/launch/wheeled_gen3_gazebo.launch.py) 展开 Xacro 后，为每个指尖生成夹持面和指根两个碰撞盒。[共用启动文件](robot_client/ros2_ws/src/simulation/wheeled_gazebo/launch/wheeled_gazebo.launch.py) 接收展开后的模型。直接查看厂商 Xacro 仍会看到 STL。
 3. 对比替换前后的 XML，去掉这两处碰撞定义后其余内容一致。外观、关节、质量和惯量都保留。盒体是近似几何，换夹爪或货物尺寸时要重新核对接触位置。
 4. 先保持原控制器参数测试。`pick-b-01c2f274c1d6` 成功抬升 3 cm，回撤时 RTF 约 0.78。说明简化指尖有实际收益。
-5. 再看夹爪反馈。旧日志曾记录 `Gripper stopped at 0.314 rad after timeout`。旧程序等待 Action 结果最多 8 秒，取消后还要确认关节是否停住。简化后夹持角稳定在约 0.31 rad，速度已足够低。[控制器配置](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/config/controllers.yaml) 保留 `allow_stalling: true` 和 0.001 rad/s 的速度阈值，将 `stall_timeout` 从 1 秒调到 0.5 秒。上层仍保留 8 秒超时兜底。
+5. 再看夹爪反馈。旧日志曾记录 `Gripper stopped at 0.314 rad after timeout`。旧程序等待 Action 结果最多 8 秒，取消后还要确认关节是否停住。简化后夹持角稳定在约 0.31 rad，速度已足够低。[控制器配置](robot_client/ros2_ws/src/simulation/wheeled_gen3_gazebo/config/controllers.yaml) 保留 `allow_stalling: true` 和 0.001 rad/s 的速度阈值，将 `stall_timeout` 从 1 秒调到 0.5 秒。上层仍保留 8 秒超时兜底。
 
 **最终复测**　从接近轨迹执行完成到抬升开始约 1.85 秒，期间包含夹爪动作和状态确认。抬升和回撤附近的采样窗口约为 0.77～0.86，任务结束后的窗口约为 0.94。关节停滞只允许进入抬升测试，是否夹住仍要检查纸箱。
 
@@ -331,4 +331,4 @@ pgrep -af '^gz sim server$'
 
 **排查**　启动日志出现 `failed to send response to /docking_server/change_state (timeout)`。执行 `ros2 lifecycle get /bt_navigator` 得到 `active`，但 `ros2 lifecycle get /docking_server` 得到 `inactive`。此时即使派单服务已经出现，对接流程也未就绪。
 
-**处理和验证**　在 [对接启动文件](robot_client/ros2_ws/src/robots/wheeled/wheeled_gen3_simulation/launch/rack_docking.launch.py) 中将生命周期管理器延后 2 秒启动，给服务发现留出时间。重启后对接服务进入 `active`。日志能确认响应超时，尚不能证明 DDS 发现延迟是唯一原因。后续复测要单独记录冷启动成功率。
+**处理和验证**　在 [对接启动文件](robot_client/ros2_ws/src/simulation/wheeled_gen3_gazebo/launch/rack_docking.launch.py) 中将生命周期管理器延后 2 秒启动，给服务发现留出时间。重启后对接服务进入 `active`。日志能确认响应超时，尚不能证明 DDS 发现延迟是唯一原因。后续复测要单独记录冷启动成功率。

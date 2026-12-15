@@ -9,7 +9,7 @@
 按下文的车端说明构建工作区并安装 RMS 依赖后，从仓库根目录运行：
 
 ```bash
-./robot_client/ros2_ws/src/simulation/scripts/start_rms_simulation.sh
+./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_rms_simulation.sh
 ```
 
 脚本默认启动 Gen3 仿真、使用本机 MQTT 端口 18883，并在
@@ -29,13 +29,13 @@ mosquitto -p 18883
 ```
 
 ```bash
-RMS_MAP_YAML="$PWD/robot_client/ros2_ws/src/simulation/factory_simulation/maps/factory_map.yaml" \
+RMS_MAP_YAML="$PWD/robot_client/ros2_ws/src/simulation/factory_world/maps/factory_map.yaml" \
   npm --prefix rms_server start
 ```
 
 ```bash
 MQTT_BROKER_HOST=127.0.0.1 MQTT_BROKER_PORT=18883 \
-  ./robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh
+  ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh
 ```
 
 浏览器打开 <http://127.0.0.1:8080>，选择机器人，再点击「打开画面」。

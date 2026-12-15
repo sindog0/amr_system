@@ -21,6 +21,6 @@
   <depend>tinyxml2_vendor</depend>
   <depend>gz_transport_vendor</depend>
   <depend>gz_msgs_vendor</depend>
-  <exec_depend>factory_simulation</exec_depend>
+  <exec_depend>factory_world</exec_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

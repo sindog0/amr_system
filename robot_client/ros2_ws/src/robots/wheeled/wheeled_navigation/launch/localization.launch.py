@@ -10,7 +10,7 @@ def localization_nodes(context):
     navigation_dir = get_package_share_directory('wheeled_navigation')
 
     map_file = os.path.join(
-            get_package_share_directory('factory_simulation'),
+            get_package_share_directory('factory_world'),
             'maps',
             'factory_map.yaml'
         )

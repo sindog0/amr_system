@@ -17,7 +17,7 @@ def include(package, filename, **arguments):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('start_executor', default_value='true'),
-        include('wheeled_gen3_simulation', 'rack_docking.launch.py',
+        include('wheeled_gen3_gazebo', 'rack_docking.launch.py',
                 cmd_vel_topic='/gen3/cmd_vel_raw'),
         include('wheeled_gen3_moveit_config', 'demo.launch.py', use_rviz='false'),
         Node(package='robot_sim_evaluation', executable='sim_pick_server',

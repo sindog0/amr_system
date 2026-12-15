@@ -6,7 +6,7 @@ from ament_index_python.packages import get_package_share_directory
 def generate_launch_description():
     #获取地图路径
     map_file = os.path.join(
-        get_package_share_directory('factory_simulation'),
+        get_package_share_directory('factory_world'),
         'maps',
         'factory_map.yaml'
     )

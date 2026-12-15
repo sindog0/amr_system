@@ -8,9 +8,14 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <exec_depend>wheeled_gen3_simulation</exec_depend>
+  <exec_depend>wheeled_gen3_gazebo</exec_depend>
   <exec_depend>wheeled_gen3_moveit_config</exec_depend>
   <exec_depend>robot_sim_evaluation</exec_depend>
   <exec_depend>robot_task_executor</exec_depend>
+  <exec_depend>factory_world</exec_depend>
+  <exec_depend>wheeled_gazebo</exec_depend>
+  <exec_depend>wheeled_navigation</exec_depend>
+  <exec_depend>robot_task_client</exec_depend>
+  <exec_depend>robot_agent</exec_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

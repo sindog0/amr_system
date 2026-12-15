@@ -1,6 +1,6 @@
 moveit_setup_assistant_config:
   urdf:
-    package: wheeled_gen3_simulation
+    package: wheeled_gen3_gazebo
     relative_path: urdf/wheeled_gen3.sim.urdf.xacro
   srdf:
     relative_path: config/wheeled_gen3.srdf

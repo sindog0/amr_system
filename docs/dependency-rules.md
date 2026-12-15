@@ -14,12 +14,15 @@ ROS 2 中任意包都能 include 别人，分层靠规则与评审维持。以�
 | `robots/<平台>/<平台>_hardware` | robot_abstraction, robot_interfaces |
 | `robots/<平台>/<平台>_control` | robot_abstraction, robot_interfaces |
 | `robots/<平台>/<平台>_docking`（仅轮式） | robot_abstraction, robot_interfaces, *_navigation |
-| `robots/<平台>/<平台>_navigation` | navigation/robot_navigation, robot_interfaces, robot_abstraction |
-| `robots/<平台>/<平台>_simulation` | *_description |
+| `robots/<平台>/<平台>_navigation` | navigation/robot_navigation, robot_interfaces, robot_abstraction, factory_world（默认地图） |
+| `robots/wheeled/wheeled_localization` | robot_localization |
+| `simulation/wheeled_gazebo` | wheeled_description, wheeled_localization |
+| `simulation/wheeled_gen3_gazebo` | wheeled_gazebo, robot_tag_detection, robot_pose_estimation, 厂商模型 |
 | `application/*` | robot_abstraction, robot_interfaces, robot_utils, robot_task |
 | `services/*` | robot_interfaces, robot_utils（robot_agent 可经 robot_abstraction 读能力） |
-| `simulation/factory_simulation` | *_description, *_simulation |
-| `robot_bringup` | 全部（组合根，唯一例外） |
+| `simulation/factory_world` | Gazebo 和地图工具 |
+| `simulation/robot_sim_evaluation` | factory_world, robot_manipulation, robot_interfaces |
+| `bringup/robot_bringup` | 全部（组合根，唯一例外） |
 
 ## 禁止边（评审红线）
 
@@ -27,7 +30,7 @@ ROS 2 中任意包都能 include 别人，分层靠规则与评审维持。以�
 - ❌ `common/*` → 任何上层包
 - ❌ `application/*` → `robots/*`（必须经 `robot_abstraction`）
 - ❌ `services/*` → `application/*` / `robots/*`（能力读取除外，经 abstraction）
-- ❌ `simulation/factory_simulation` → `application/*` / `services/*`
+- ❌ `simulation/factory_world` → `application/*` / `services/*`
 
 ## 服务端模块依赖
 

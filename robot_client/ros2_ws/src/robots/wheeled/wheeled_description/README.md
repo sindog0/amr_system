@@ -45,15 +45,15 @@ base_footprint
 
 ## 尚未迁移的部分（有意不做）
 
-1. **launch 不放在本包**：按依赖规则，显示/仿真的 launch 应放在 `wheeled_simulation`
+1. **launch 不放在本包**：按依赖规则，显示/仿真的 launch 应放在 `wheeled_gazebo`
    （允许依赖 `*_description`）或 `robot_bringup`。
 2. **Gazebo Classic 插件已用 xacro 参数隔离**：`libgazebo_ros_laser.so`、
    `libgazebo_ros_camera.so` 只在 `use_gazebo_classic:=true` 时展开（默认 false），
    避免 Jazzy + Gz Sim 加载时报找不到插件。真正的 gz-sim 传感器/控制器配置
-   应在 `wheeled_simulation` 里补，而不是改本包。
+   应在 `wheeled_gazebo` 里补，而不是改本包。
 3. **`camera_link` 质量为 0、惯量全 0**：RViz 可用，物理仿真会告警，仿真迁移时需补。
 4. **原厂 world 文件**（`abot_square.world`、`mbxh.world`）属于仿真资产，
-   未复制；将来放 `simulation/factory_simulation` 或 `wheeled_simulation`。
+   未复制；将来放 `simulation/factory_world` 或 `wheeled_gazebo`。
 5. **`joint_names_abot_model.yaml`**（ros_control 关节名）未复制，接 controller 时再引入。
 
 ## License

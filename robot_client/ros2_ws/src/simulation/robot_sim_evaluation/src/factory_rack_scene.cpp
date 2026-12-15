@@ -52,7 +52,7 @@ const XMLElement & child(const XMLElement & parent, const char * name)
 
 std::vector<CollisionObject> read_racks(const tf2::Transform & base_from_world)
 {
-  const auto path = ament_index_cpp::get_package_share_directory("factory_simulation") +
+  const auto path = ament_index_cpp::get_package_share_directory("factory_world") +
     "/worlds/factory_map.sdf";
   tinyxml2::XMLDocument sdf;
   if (sdf.LoadFile(path.c_str()) != tinyxml2::XML_SUCCESS || !sdf.RootElement()) {

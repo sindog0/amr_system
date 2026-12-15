@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>wheeled_localization</name>
+  <version>0.1.0</version>
+  <description>Wheel odometry and IMU fusion for wheeled robots.</description>
+  <maintainer email="3138468889@qq.com">u1616</maintainer>
+  <license>TODO</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

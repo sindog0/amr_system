@@ -6,13 +6,13 @@ from ament_index_python.packages import get_package_share_directory
 
 def generate_launch_description():
 
-    simulation_dir = get_package_share_directory('factory_simulation')
+    simulation_dir = get_package_share_directory('factory_world')
     navigation_dir = get_package_share_directory('wheeled_navigation')
 
     #启动仿真
     simulation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(simulation_dir,'launch','factory_simulation.launch.py')
+            os.path.join(simulation_dir,'launch','factory_world.launch.py')
         )
     )
 
@@ -26,7 +26,7 @@ def generate_launch_description():
     # 启动导航
     navigation = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(navigation_dir, 'launch', 'navigatoin.launch.py')
+            os.path.join(navigation_dir, 'launch', 'navigation.launch.py')
         )
     )
 

@@ -22,7 +22,7 @@ colcon build --symlink-install --packages-up-to robot_agent
 
 ```bash
 MQTT_BROKER_HOST=127.0.0.1 MQTT_BROKER_PORT=18883 MQTT_ROBOT_ID=factory-amr-01 \
-  ./robot_client/ros2_ws/src/simulation/scripts/start_simulation.sh camera_rtsp:=false
+  ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh camera_rtsp:=false
 ```
 
 最小后台使用命令行订阅。正常退出会收到 `online:false`，异常断开由 broker
