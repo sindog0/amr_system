@@ -61,7 +61,7 @@ RMS 将 RTSP 转换为通过 HTTP 传输的 MJPEG，打开画面才拉流，关�
 从西向东开始。每个货位有独立三维位置，并通过 `station_id` 引用底盘
 的地面停靠位姿。任务应保存货位 ID，以精确标识取放位置。
 
-A 架各货位共用东侧停靠点，B/C 架每列各有一个停靠点，同列各层共用。
+普通导航时 A 架各货位共用东侧停靠点，B/C 架每列各有一个停靠点，同列各层共用。
 `CHARGE-01` 定义充电停车参考位姿。区域和点位只提供业务语义，
 对接、取放货和任务执行需要对应执行设备或流程。
 
@@ -103,3 +103,15 @@ HTTP 202 表示 RMS 已接收取消请求。网关从同一个 MQTT 订单主题
 `type: cancel`，调用 ROS 的 `/robot/tasks/cancel`。执行器等待 Nav2
 最终结果后上报已取消、已到达或失败。取消请求的拒绝单独反馈，原导航任务
 继续按其实际状态更新。提交与取消接口都只允许 RMS 主机本地访问。
+
+## 导航并抓取
+
+从仓库根目录执行 `PICK_MODE=vision ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_rms_simulation.sh`。等到抓取已就绪，选择货位 RACK-B-L01-C02 并点击「导航并抓取」，也可以调用以下接口。
+
+```bash
+curl -H 'Content-Type: application/json' \
+  -d '{"robot_id":"factory-amr-01","type":"navigate_and_pick","slot_id":"RACK-B-L01-C02"}' \
+  http://127.0.0.1:8080/api/orders
+```
+
+A、B、C 架各三层三列，共 27 个货位均可派发导航并抓取。每列有独立的预对接点，层号决定腕部点云的识别高度。以 B 架第二列为例，取货使用 PICK-B-C02 预对接点，普通导航仍使用 ACCESS-B-C02。执行中的 DOCKING 和 PICKING 分别表示视觉对接和抓取。VISION_PICK_GRIP_CONFIRMED 表示动作及夹爪反馈通过，未二次视觉复核。具体抓取方式由启动时的 PICK_MODE 决定，省略该变量会使用原仿真真值流程。

@@ -32,7 +32,7 @@
       "properties": {
         "order_id": {"type": "string", "minLength": 1},
         "state": {
-          "enum": ["WAITING_NAV_ACCEPT", "NAVIGATING", "CANCELING", "SUCCEEDED", "FAILED", "CANCELED"]
+          "enum": ["WAITING_NAV_ACCEPT", "NAVIGATING", "DOCKING", "PICKING", "CANCELING", "SUCCEEDED", "FAILED", "CANCELED"]
         },
         "detail": {"type": "string"}
       }

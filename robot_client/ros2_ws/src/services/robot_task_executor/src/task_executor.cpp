@@ -1,3 +1,4 @@
+#include <robot_interfaces/pick_slot.hpp>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -12,6 +13,7 @@
 #include "nav2_msgs/action/navigate_to_pose.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include "rclcpp_action/rclcpp_action.hpp"
+#include "robot_interfaces/action/pick_at_dock.hpp"
 #include "robot_interfaces/msg/task_status.hpp"
 #include "robot_interfaces/srv/cancel_task.hpp"
 #include "robot_interfaces/srv/submit_task.hpp"
@@ -20,6 +22,7 @@
 
 class TaskExecutor : public rclcpp::Node
 {
+  using Pick = robot_interfaces::action::PickAtDock;
   using Navigate = nav2_msgs::action::NavigateToPose;
   using GoalHandle = rclcpp_action::ClientGoalHandle<Navigate>;
   using CancelResponse = rclcpp_action::Client<Navigate>::CancelResponse;
@@ -49,6 +52,7 @@ public:
       "task_pick_worker", rclcpp::NodeOptions().use_global_arguments(false).parameter_overrides(
         {get_parameter("use_sim_time")}));
     pick_timer_ = create_wall_timer(std::chrono::milliseconds(100), [this]() {poll_pick();});
+    pick_server_ = rclcpp_action::create_client<Pick>(this, "/robot/manipulation/pick");
     nav_ = rclcpp_action::create_client<Navigate>(this, "navigate_to_pose");
     status_pub_ = create_publisher<Status>(
       "robot/tasks/status", rclcpp::QoS(10).transient_local());
@@ -166,8 +170,12 @@ private:
       response.reason = "UNSUPPORTED_TASK_TYPE";
       return;
     }
-    if (pick && request.pick_target_id != "rack_b_l01_c02") {
+    if (pick && !robot_interfaces::pick_slot(request.pick_target_id)) {
       response.reason = "UNSUPPORTED_PICK_TARGET";
+      return;
+    }
+    if (pick && !pick_server_->action_server_is_ready()) {
+      response.reason = "PICK_SERVER_UNAVAILABLE";
       return;
     }
     if (!nav_->action_server_is_ready()) {
@@ -179,7 +187,7 @@ private:
       Task{request.task_id, TaskStep::Navigate},
       nullptr};
     active_->task.type = pick ? TaskType::NavigateAndPick : TaskType::Navigate;
-    active_->task.pick_target_id = request.pick_target_id;
+    active_->task.pick_target_id = robot_interfaces::pick_slot(request.pick_target_id).object;
     transition(TaskPhase::WaitingForStepAcceptance);
 
     Navigate::Goal goal;
@@ -358,6 +366,7 @@ private:
   rclcpp::Publisher<Status>::SharedPtr status_pub_;
   rclcpp::Service<Submit>::SharedPtr submit_srv_;
   rclcpp::Service<Cancel>::SharedPtr cancel_srv_;
+  rclcpp_action::Client<Pick>::SharedPtr pick_server_;
   rclcpp::Node::SharedPtr pick_node_;
   rclcpp::TimerBase::SharedPtr pick_timer_;
   std::shared_ptr<std::atomic_bool> pick_cancel_;

@@ -27,8 +27,9 @@ public:
       declare_parameter("position_spread_m", 0.005),
       declare_parameter("yaw_spread_deg", 3.0),
       declare_parameter("max_frame_gap_s", 0.25), max_age_});
+    declare_parameter("target_level", 1);
     geometry_.lower = triple("roi_min", {0.38, -0.48, 0.638});
-    geometry_.upper = triple("roi_max", {1.25, 0.48, 0.86});
+    geometry_.upper = triple("roi_max", {1.25, 0.48, 0.725});
     geometry_.size = triple("carton_width_depth_height", {0.055, 0.090, 0.070});
     for (int i = 0; i < 3; ++i) {
       if (geometry_.lower[i] >= geometry_.upper[i] || geometry_.size[i] <= 0) {
@@ -112,7 +113,16 @@ private:
     Poses poses;
     poses.header.frame_id = "base_footprint";
     poses.header.stamp = cloud.header.stamp;
-    const auto candidates = geometry_.detect(points);
+    const int level = get_parameter("target_level").as_int();
+    if (level < 1 || level > 3) {return;}
+    if (level != level_) {
+      filter_->reset();
+      level_ = level;
+    }
+    auto roi = geometry_;
+    roi.lower[2] += (level - 1) * 0.20;
+    roi.upper[2] += (level - 1) * 0.20;
+    const auto candidates = roi.detect(points);
     for (const auto & detection : candidates) {
       poses.poses.push_back(to_pose(detection));
     }
@@ -133,6 +143,7 @@ private:
     }
   }
 
+  int level_ = 1;
   double max_age_;
   std::optional<carton::PoseFilter> filter_;
   rclcpp::Publisher<Pose>::SharedPtr stable_;

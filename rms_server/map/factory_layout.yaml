@@ -30,7 +30,7 @@ racks:
     fixture_id: rack_a
     zone_id: STORAGE-NORTH
     center: [-5.499, 5.615]
-    level_heights: [0.63, 1.19, 1.77]
+    level_heights: [0.63, 0.83, 1.03]
     columns:
       - {x_offset: -0.8, station_id: ACCESS-A-EAST}
       - {x_offset: 0.0, station_id: ACCESS-A-EAST}
@@ -39,7 +39,7 @@ racks:
     fixture_id: rack_b
     zone_id: STORAGE-NORTH
     center: [-1.499, 5.615]
-    level_heights: [0.63, 1.19, 1.77]
+    level_heights: [0.63, 0.83, 1.03]
     columns:
       - {x_offset: -0.8, station_id: ACCESS-B-C01}
       - {x_offset: 0.0, station_id: ACCESS-B-C02}
@@ -48,7 +48,7 @@ racks:
     fixture_id: rack_c
     zone_id: STORAGE-NORTH
     center: [2.501, 5.615]
-    level_heights: [0.63, 1.19, 1.77]
+    level_heights: [0.63, 0.83, 1.03]
     columns:
       - {x_offset: -0.8, station_id: ACCESS-C-C01}
       - {x_offset: 0.0, station_id: ACCESS-C-C02}

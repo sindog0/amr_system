@@ -1,4 +1,4 @@
-grasp_preview:
+/**:
   ros__parameters:
     tool_offset: 0.160
     height_offset: 0.016

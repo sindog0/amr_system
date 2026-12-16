@@ -79,10 +79,9 @@ B 架任务还会通过纸箱实际离架高度和回撤位移验证抓取结果
 `PICKING`。当前仿真服务只支持 `rack_b_l01_c02`，目标仍取自 Gazebo。
 后续接入视觉抓取时，保留此 Action 接口并替换服务端，避免两个服务端同时运行。
 
-## B 架视觉对接与抓取
+## 多货位视觉对接与抓取
 
-默认 Gen3 导航启动时会启动 AprilTag 检测器和 Nav2 Docking Server。B 架正面
-使用 0.15 m 的 `tag36h11` 标签 12。检测器从现有 RGB 相机读取图像和内参，
+默认 Gen3 导航启动时会启动 AprilTag 检测器和 Nav2 Docking Server。每列正面使用独立的 0.15 m `tag36h11` 标签。A、B、C 架从左至右分别使用 8–10、11–13、14–16。检测器从现有 RGB 相机读取图像和内参，
 在 `/rack_b/dock_pose` 发布里程计坐标系下的停车位姿。对接时保持货架碰撞检查。
 检测超时或最后的相对位姿超限时，任务会在抓取前失败。
 
@@ -100,7 +99,7 @@ ros2 service call /robot/tasks/submit robot_interfaces/srv/SubmitTask \
 ```
 
 请求里的位姿是 Nav2 的接近点。任务通过 `/robot/tasks/status` 依次报告
-`NAVIGATING`、`DOCKING` 和 `PICKING`。当前视觉对接站点为 `rack_b_pick`。
+`NAVIGATING`、`DOCKING` 和 `PICKING`。对接站点按列命名，例如 `rack_b_c02`。
 
 ### 腕部点云定位
 
@@ -114,7 +113,7 @@ Gen3 仿真自动启动 `carton_localizer`。对接后保持收拢观察姿态�
 `/perception/cartons` 为 PoseArray，空数组表示当前帧无匹配。
 仅有一个候选时另发 `/perception/carton_pose`（PoseStamped）。
 无点云或缺少同步 TF 时不发布，使用时需检查时间戳。该节点不识别物料编号，
-尚未替换抓取执行器的目标来源。
+第三阶段视觉模式使用稳定后的纸箱位姿。
 
 ### 多帧定位与误差评估
 
@@ -180,5 +179,53 @@ ros2 service call /grasp_preview/plan std_srvs/srv/Trigger '{}'
 - `/grasp_preview/markers` 随观测更新。抓取输入与标签各自最多 0.5 秒，时间差最多 0.25 秒。缺少有效输入时服务最多等待 5 秒。
 - `/grasp_preview/trajectory` 仅在四段规划成功后发布。RViz 回放上一次成功的快照，纸箱移动后需重新请求。绿色纸箱显示实测位置，附着模型仅用于碰撞检查。
 - 本地 MoveIt 场景使用 [B 架尺寸](../../manipulation/robot_manipulation/config/rack_geometry.yaml)，不读取 Gazebo 世界或真值。仅建模目标货架和单个直立纸箱。第一层托板为配置中的第二个盒子，抬升起点允许纸箱与托板有 2 mm 以内的测量重叠。机械臂与货架始终检查碰撞。
-- [抓取参数](../../manipulation/robot_manipulation/config/grasp.yaml) 只影响预览。预览假设手爪已张开，闭爪按 0.31 rad 分 20 步检查，指垫与纸箱允许接触。检查两侧指垫位置后才将纸箱附着到末端，检查抬升和回撤路径。笛卡尔段时间用于动画，未验证实际夹持力、滑移或控制时序。
+- [抓取参数](../../manipulation/robot_manipulation/config/grasp.yaml) 由预览和视觉执行共用。预览假设手爪已张开，闭爪按 0.31 rad 分 20 步检查，指垫与纸箱允许接触。检查两侧指垫位置后才将纸箱附着到末端，检查抬升和回撤路径。笛卡尔段时间用于动画，未验证实际夹持力、滑移或控制时序。
 - 正常派单仍使用原有仿真服务。`gen3_preview` 不发送机械臂或夹爪命令。
+
+## 第三阶段 · 视觉抓取执行
+
+以下命令从仓库根目录执行，三种启动方式任选一种。默认 `PICK_MODE=simulation` 保留原有仿真真值流程。视觉模式支持 A、B、C 架各三层三列的直立小纸箱，使用 EKF、前置 AprilTag 和腕部点云，执行器不查询 Gazebo 物体坐标。
+
+### 定点测试
+
+```bash
+SIM_WITH_ARM=gen3 PICK_MODE=vision_fixed ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh
+```
+
+第二个终端执行以下命令，会实际驱动仿真机械臂。
+
+```bash
+source robot_client/ros2_ws/install/setup.bash
+ros2 action send_goal /robot/manipulation/pick robot_interfaces/action/PickAtDock '{object_id: rack_b_l01_c02}' --feedback
+```
+
+### 导航、对接和抓取
+
+```bash
+SIM_WITH_ARM=gen3 PICK_MODE=vision ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh
+```
+
+等到提示抓取已就绪，在第二个终端派单。
+
+```bash
+source robot_client/ros2_ws/install/setup.bash
+ros2 run robot_task_client dispatch_pick RACK-C-L03-C03
+ros2 topic echo /robot/tasks/status
+```
+
+### RMS 看板
+
+```bash
+PICK_MODE=vision ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_rms_simulation.sh
+```
+
+打开 http://127.0.0.1:8080 ，选择任意货位（例如 RACK-C-L03-C03），点击「导航并抓取」。不要同时用命令行派单。
+
+### 验收
+
+底盘静止后获取新观测，规划预抓、接近、抬升和回撤。规划通过才开爪和移动。夹爪先预闭合，再检查阻挡位置，按实测夹角复查携物路径。执行期间监视底盘漂移、关节反馈和夹角变化。
+
+- `VISION_TIMEOUT` 表示没有收到符合时间和货位约束的观测。检查标签、腕部视野和时间戳。
+- `END_STATE_MISMATCH` 表示关节未到位。检查控制器反馈和仿真碰撞。
+- `GRASP_UNVERIFIED` 表示夹爪未在预期位置受阻，停止抬升。
+- `VISION_PICK_GRIP_CONFIRMED` 仅表示动作完成且夹爪反馈符合预期。用 `gz model -m rack_c_l03_c03 -p`（按实际货位替换模型名） 独立对比抓取前后的高度和回撤位移，期望约 30 mm 和 118 mm。未实现放置、滑移视觉复核或自动恢复，重复测试前重置仿真。

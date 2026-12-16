@@ -23,12 +23,21 @@ export function loadBusinessMap(fixtures) {
       if (station?.type !== 'rack_access' || station.zone_id !== rack.zone_id) {
         throw new Error(`Invalid access station ${column.station_id} for ${id}`);
       }
+      const pickStation = `PICK-${id.slice(5)}-C${numberId(columnIndex + 1)}`;
+      stations.push({
+        id: pickStation, zone_id: rack.zone_id, type: 'pick_staging',
+        pose: {
+          x_m: Number((rack.center[0] + column.x_offset + 0.1).toFixed(3)),
+          y_m: 4.10, yaw_rad: 1.570796,
+        },
+      });
       for (const [levelIndex, z_m] of rack.level_heights.entries()) {
         const level = levelIndex + 1;
         const columnNumber = columnIndex + 1;
         slots.push({
           id: `${id}-L${numberId(level)}-C${numberId(columnNumber)}`,
           rack_id: id, zone_id: rack.zone_id, station_id: column.station_id,
+          pick_station_id: pickStation,
           level, column: columnNumber,
           position: { x_m: rack.center[0] + column.x_offset, y_m: rack.center[1], z_m },
         });

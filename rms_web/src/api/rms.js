@@ -25,12 +25,12 @@ export function connectTelemetry({ onConnection, onSnapshot }) {
 
 export const loadBusinessMap = async () => (await fetchResource('/api/map/business')).json();
 
-export async function sendNavigation(robotId, target) {
+export async function sendNavigation(robotId, target, type = 'navigate') {
   const [kind, id] = target.split(':');
   const response = await fetch('/api/orders', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ robot_id: robotId, [kind]: id }),
+    body: JSON.stringify({ robot_id: robotId, type, [kind]: id }),
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? '指令发送失败');

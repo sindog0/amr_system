@@ -4,11 +4,21 @@
   <joint name="wrist_camera_mount" type="fixed">
     <parent link="gen3_end_effector_link"/>
     <child link="wrist_camera_link"/>
-    <origin xyz="0 0.054 0.026" rpy="${pi/2} ${-pi/2 + pi/18} ${-pi/2}"/>
+    <origin xyz="0.090 0.054 0.026" rpy="${pi/2} ${-pi/2 + pi/18} ${-pi/2}"/>
   </joint>
   <link name="wrist_camera_link">
+    <!-- Side bracket keeps the upper shelves clear of finger occlusion. -->
     <visual>
-      <origin xyz="-0.010 0 -0.023"/>
+      <origin xyz="-0.010 0 0.045"/>
+      <geometry><box size="0.012 0.015 0.090"/></geometry>
+      <material name="bracket"><color rgba="0.35 0.37 0.40 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="-0.010 0 0.045"/>
+      <geometry><box size="0.012 0.015 0.090"/></geometry>
+    </collision>
+    <visual>
+      <origin xyz="-0.010 0 0.067"/>
       <geometry><box size="0.012 0.020 0.026"/></geometry>
       <material name="wrist_mount"><color rgba="0.35 0.37 0.40 1"/></material>
     </visual>

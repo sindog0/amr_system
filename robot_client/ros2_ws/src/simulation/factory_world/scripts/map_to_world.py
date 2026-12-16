@@ -190,22 +190,22 @@ def add_factory_interior(add, width, height, resolution, origin):
         add('    </light>')
 
 
-def add_rack_docking_tag(box, depth):
-    """Render tag36h11 ID 12 on the south face of rack B."""
-    cells = (
-        "00000000", "00101100", "00101000", "01100100",
-        "01001000", "00101110", "00000100", "00000000",
-    )
+def add_rack_docking_tag(box, depth, offset, tag_id):
+    """Render a distinct tag36h11 at each column's docking center."""
+    import cv2
+    dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_APRILTAG_36h11)
+    draw = getattr(cv2.aruco, 'generateImageMarker', None) or cv2.aruco.drawMarker
+    cells = draw(dictionary, tag_id, 8)
     # The black-bordered tag is 0.15 m wide, with a white quiet zone.
     cell = 0.15 / 8
     front = -depth / 2
-    box('visual', 'dock_tag_12_board', (0.10, front - 0.004, 0.50),
+    box('visual', f'dock_tag_{tag_id}_board', (offset, front - 0.004, 0.50),
         (0.19, 0.008, 0.19), '1 1 1 1')
     for row, pixels in enumerate(cells):
         for column, pixel in enumerate(pixels):
-            if pixel == "0":
-                box('visual', f'dock_tag_12_{row}_{column}',
-                    (0.10 + (column - 3.5) * cell, front - 0.0085,
+            if pixel == 0:
+                box('visual', f'dock_tag_{tag_id}_{row}_{column}',
+                    (offset + (column - 3.5) * cell, front - 0.0085,
                      0.50 + (3.5 - row) * cell),
                     (cell, 0.001, cell), '0 0 0 1')
 
@@ -228,8 +228,10 @@ def add_factory_fixtures(add, fixtures):
             add(f'        </{tag}>')
 
         if kind == 'rack':
-            if name == 'rack_b':
-                add_rack_docking_tag(box, depth)
+            if name in ('rack_a', 'rack_b', 'rack_c'):
+                first_tag = 8 + 3 * (ord(name[-1]) - ord('a'))
+                for column in range(3):
+                    add_rack_docking_tag(box, depth, (column - 1) * 0.8 + 0.1, first_tag + column)
 
             def solid(label, position, size, color):
                 box('collision', f'{label}_collision', position, size)
@@ -237,7 +239,7 @@ def add_factory_fixtures(add, fixtures):
 
             # Match the mapped footprint at lidar height while leaving the bays open.
             solid('kick_plate', (0, 0, 0.16), (width, depth, 0.32), '0.15 0.20 0.27 1')
-            for index, z in enumerate((0.60, 1.16, 1.74)):
+            for index, z in enumerate((0.60, 0.80, 1.00)):
                 solid(f'shelf_{index}', (0, 0, z), (width, depth, 0.06), '0.91 0.42 0.08 1')
                 box('visual', f'deck_{index}', (0, 0, z + 0.029),
                     (width - 0.09, depth - 0.08, 0.004), '0.49 0.43 0.35 1')
@@ -245,7 +247,7 @@ def add_factory_fixtures(add, fixtures):
                 for side, py in enumerate((-depth / 2 + 0.025, depth / 2 - 0.025)):
                     solid(f'upright_{end}_{side}', (px, py, 1.06),
                           (0.05, 0.05, 1.48), '0.12 0.25 0.42 1')
-                for level, z in enumerate((0.70, 1.26, 1.80)):
+                for level, z in enumerate((0.70, 0.90, 1.10)):
                     box('visual', f'post_marker_{end}_{level}',
                         (px, -depth / 2 - 0.001, z), (0.032, 0.002, 0.033),
                         '0.94 0.88 0.58 1')
@@ -271,9 +273,10 @@ def add_factory_fixtures(add, fixtures):
                 add_carton(add, f'{name}_l01_c{index:02d}',
                            (x + offset, y - depth / 2 + 0.08, 0.631),
                            (0.055, 0.09, 0.07), 0.09)
-                add_carton(add, f'{name}_l02_c{index:02d}',
-                           (x + offset, y + 0.035, 1.191),
-                           (0.30, 0.32, 0.23), 1.8)
+                for level, z in ((2, 0.831), (3, 1.031)):
+                    add_carton(add, f'{name}_l{level:02d}_c{index:02d}',
+                               (x + offset, y - depth / 2 + 0.06, z),
+                               (0.055, 0.09, 0.07), 0.09)
 
 
 def add_carton(add, name, position, size, mass):

@@ -1,4 +1,5 @@
-#include "robot_manipulation/grasp_planner.hpp"
+#include "robot_manipulation/grasp_execution.hpp"
+#include <moveit/trajectory_processing/time_optimal_trajectory_generation.hpp>
 #include <moveit/robot_model_loader/robot_model_loader.hpp>
 #include <moveit/planning_pipeline/planning_pipeline.hpp>
 #include <moveit/planning_scene/planning_scene.hpp>
@@ -63,6 +64,14 @@ moveit_msgs::msg::DisplayTrajectory preview_plan(
   const rclcpp::Node::SharedPtr & node, const sensor_msgs::msg::JointState & joints,
   const Targets & goals, const std::vector<Box> & rack, const Box & carton, double grip)
 {
+  return plan_grasp(node, joints, goals, rack, carton, grip, nullptr);
+}
+
+moveit_msgs::msg::DisplayTrajectory plan_grasp(
+  const rclcpp::Node::SharedPtr & node, const sensor_msgs::msg::JointState & joints,
+  const Targets & goals, const std::vector<Box> & rack, const Box & carton, double grip,
+  const GraspExecution * execution)
+{
   robot_model_loader::RobotModelLoader loader(node);
   const auto model = loader.getModel();
   if (!model || model->getModelFrame() != "base_footprint" || !model->hasJointModel(finger)) {
@@ -84,7 +93,7 @@ moveit_msgs::msg::DisplayTrajectory preview_plan(
     if (!std::isfinite(value)) {throw std::runtime_error("Bad joint state");}
     start.setVariablePosition(name, value);
   }
-  // Simulate an open hand. No controller or move_group execution client is created.
+  // Pregrasp starts with the hand open in both modes.
   set_finger(start, 0.0);
   validate(*scene, start, "start");
   planning_pipeline::PlanningPipeline pipeline(model, node, "ompl");
@@ -108,10 +117,65 @@ moveit_msgs::msg::DisplayTrajectory preview_plan(
   display.model_id = model->getName();
   display.trajectory_start = request.start_state;
   planning_interface::MotionPlanResponse response;
-  if (!pipeline.generatePlan(scene, request, response) || !response.trajectory ||
-    response.trajectory->empty()) {throw std::runtime_error("Pregrasp planning failed");}
+  // Redundant IK solutions can differ by a full wrist turn.
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+  // Leave space for the wrist to turn during Cartesian approach and lift.
+  // A wrap at +/-pi can cause the simulated position controller to lose tracking.
+  double best_cost = std::numeric_limits<double>::infinity();
+  for (int attempt = 0; attempt < 12 && std::chrono::steady_clock::now() < deadline; ++attempt) {
+    auto trial = request;
+    if (attempt >= 2) {
+      RobotState seed(start);
+      seed.setToRandomPositions(group);
+      if (!seed.setFromIK(group, transform(goals[0]), tool, 0.03) ||
+        scene->isStateColliding(seed)) {continue;}
+      trial.goal_constraints = {kinematic_constraints::constructGoalConstraints(seed, group, 0.0001)};
+    }
+    planning_interface::MotionPlanResponse candidate;
+    if (!pipeline.generatePlan(scene, trial, candidate) || !candidate.trajectory ||
+      candidate.trajectory->empty()) {continue;}
+    const auto & end = candidate.trajectory->getLastWayPoint();
+    const double wrist = std::max(std::abs(end.getVariablePosition("gen3_joint_5")),
+        std::abs(end.getVariablePosition("gen3_joint_7")));
+    bool wraps = false;
+    for (size_t i = 0; i < candidate.trajectory->getWayPointCount(); ++i) {
+      const auto & point = candidate.trajectory->getWayPoint(i);
+      if (std::abs(point.getVariablePosition("gen3_joint_5")) >= M_PI - 0.01 ||
+        std::abs(point.getVariablePosition("gen3_joint_7")) >= M_PI - 0.01)
+      {
+        wraps = true;
+        break;
+      }
+    }
+    if (wraps) {continue;}
+    const double cost = candidate.trajectory->getDuration() + 20.0 * std::max(0.0, wrist - 2.4);
+    if (cost < best_cost) {
+      best_cost = cost;
+      response.trajectory = candidate.trajectory;
+    }
+    if (attempt >= 5 && best_cost < 30.0 && wrist < 2.4) {break;}
+  }
+  if (!response.trajectory) {throw std::runtime_error("Pregrasp planning failed");}
+  auto validate_motion = [&](const RobotState & state) {
+      if (!execution) {return;}
+      for (const auto & name : group->getVariableNames()) {
+        if ((name == "gen3_joint_5" || name == "gen3_joint_7") &&
+          std::abs(state.getVariablePosition(name)) >= M_PI - 0.01)
+        {
+          throw std::runtime_error("WRIST_WRAP_RISK " + name);
+        }
+        const auto & b = model->getVariableBounds(name);
+        const double v = state.getVariableVelocity(name), a = state.getVariableAcceleration(name);
+        if (!std::isfinite(state.getVariablePosition(name)) || !std::isfinite(v) ||
+          !std::isfinite(a) ||
+          (b.velocity_bounded_ && std::abs(v) > b.max_velocity_) ||
+          (b.acceleration_bounded_ && std::abs(a) > b.max_acceleration_))
+        {throw std::runtime_error("Invalid trajectory for " + name);}
+      }
+    };
   for (size_t i = 0; i < response.trajectory->getWayPointCount(); ++i) {
     auto state = response.trajectory->getWayPoint(i);
+    validate_motion(state);
     validate(*scene, state, "pregrasp");
   }
   response.trajectory->getRobotTrajectoryMsg(display.trajectory.emplace_back());
@@ -142,6 +206,17 @@ moveit_msgs::msg::DisplayTrajectory preview_plan(
         validate(*scene, *waypoint, step);
         segment.addSuffixWayPoint(*waypoint, 0.1);
       }
+      if (execution) {
+        trajectory_processing::TimeOptimalTrajectoryGeneration timing(0.001, 0.02);
+        if (!timing.computeTimeStamps(segment, 0.1, 0.1)) {
+          throw std::runtime_error(step + " timing failed");
+        }
+        for (size_t i = 0; i < segment.getWayPointCount(); ++i) {
+          auto state = segment.getWayPoint(i);
+          validate_motion(state);
+          validate(*scene, state, step);
+        }
+      }
       segment.getRobotTrajectoryMsg(display.trajectory.emplace_back());
       current = *path.back();
     };
@@ -149,6 +224,8 @@ moveit_msgs::msg::DisplayTrajectory preview_plan(
   for (const auto & pad : pads) {
     scene->getAllowedCollisionMatrixNonConst().setEntry("carton", pad, true);
   }
+  auto approach = display.trajectory.at(1);
+  const RobotState reached(current);
   // Include finger motion in the visualization at the end of the approach.
   auto & closing = display.trajectory.back().joint_trajectory;
   closing.joint_names.push_back(finger);
@@ -178,13 +255,25 @@ moveit_msgs::msg::DisplayTrajectory preview_plan(
       throw std::runtime_error("Pad misses carton side: " + pad);
     }
   }
-  scene->getWorldNonConst()->removeObject("carton");
-  current.attachBody("carton",
+  auto carry = [&]() {
+      scene->getWorldNonConst()->removeObject("carton");
+      current.attachBody("carton",
       current.getGlobalLinkTransform(tool).inverse() * transform(carton.pose),
-    {shape(carton)}, {Eigen::Isometry3d::Identity()}, pads, tool);
-  validate(*scene, current, "lift");
-  linear(2, "lift");
-  linear(3, "retreat");
+        {shape(carton)}, {Eigen::Isometry3d::Identity()}, pads, tool);
+      validate(*scene, current, "lift");
+      linear(2, "lift");
+      linear(3, "retreat");
+    };
+  // Check the complete path before any motion. Only arm-only, timed paths are executed.
+  carry();
+  if (execution) {
+    const double measured = execution->approach_and_close(display.trajectory.at(0), approach);
+    current = reached;
+    set_finger(current, measured);
+    display.trajectory.resize(2);
+    carry();
+    execution->lift_and_retreat(display.trajectory.at(2), display.trajectory.at(3));
+  }
   return display;
 }
 }

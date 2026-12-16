@@ -34,15 +34,19 @@ export function createOrders(layout, telemetry, onChange) {
 
   return {
     async dispatch(input) {
-      const { robot_id, station_id, slot_id } = input ?? {};
+      const { robot_id, station_id, slot_id, type = 'navigate' } = input ?? {};
       if (typeof robot_id !== 'string' || !/^[A-Za-z0-9_-]+$/.test(robot_id) ||
           (station_id !== undefined && typeof station_id !== 'string') ||
           (slot_id !== undefined && typeof slot_id !== 'string') ||
           (station_id === undefined) === (slot_id === undefined)) {
         return [400, { error: 'Provide robot_id and exactly one station_id or slot_id' }];
       }
+      const pick = type === 'navigate_and_pick';
+      if (type !== 'navigate' && !pick) return [400, { error: 'Unsupported order type' }];
       const slot = slot_id === undefined ? undefined : slots.get(slot_id);
-      const station = stations.get(slot?.station_id ?? station_id);
+      if (slot_id && !slot) return [404, { error: 'Unknown slot' }];
+      if (pick && !slot?.pick_station_id) return [400, { error: 'Unsupported pickup slot' }];
+      const station = stations.get(pick ? slot.pick_station_id : slot?.station_id ?? station_id);
       if (!station) return [404, { error: 'Unknown station or slot' }];
       if (!telemetry.canDispatch(robot_id)) return [409, { error: 'Robot heartbeat is unavailable' }];
       const previous = latest.get(robot_id);
@@ -50,7 +54,7 @@ export function createOrders(layout, telemetry, onChange) {
         return [409, { error: 'Robot has an unfinished order', order_id: previous.order_id }];
       }
       const order = {
-        robot_id, order_id: randomUUID(), type: 'navigate', station_id: station.id,
+        robot_id, order_id: randomUUID(), type, station_id: station.id,
         ...(slot ? { slot_id: slot.id } : {}),
         target: { frame_id: layout.frame_id, ...station.pose },
         expires_at_ms: Date.now() + 15_000,
@@ -128,7 +132,7 @@ export function createOrders(layout, telemetry, onChange) {
       const timestamp = new Date().toISOString();
       switch (task.state) {
         case 'SUCCEEDED':
-          update(record, 'succeeded', '', timestamp);
+          update(record, 'succeeded', task.detail || '', timestamp);
           break;
         case 'CANCELED':
           update(record, 'canceled', '', timestamp);
@@ -141,6 +145,11 @@ export function createOrders(layout, telemetry, onChange) {
         }
         case 'CANCELING':
           if (record.status !== 'canceling') update(record, 'canceling', '', timestamp);
+          else confirmedAt.set(record, Date.now());
+          break;
+        case 'DOCKING':
+        case 'PICKING':
+          if (record.status !== 'canceling') update(record, 'executing', task.state, timestamp);
           else confirmedAt.set(record, Date.now());
           break;
         case 'NAVIGATING':

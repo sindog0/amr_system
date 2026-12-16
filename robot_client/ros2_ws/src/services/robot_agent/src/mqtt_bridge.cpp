@@ -1,3 +1,4 @@
+#include <robot_interfaces/pick_slot.hpp>
 #include <mosquitto.h>
 #include <mqtt_protocol.h>
 #include <nlohmann/json.hpp>
@@ -327,7 +328,11 @@ private:
         return;
       }
       const auto & target = order.at("target");
-      if (order.at("type") != "navigate" || target.at("frame_id") != map_frame_) {
+      const bool pick = order.at("type") == "navigate_and_pick";
+      const auto slot = robot_interfaces::pick_slot(order.value("slot_id", ""));
+      if ((!pick && order.at("type") != "navigate") || target.at("frame_id") != map_frame_ ||
+        (pick && (!slot || order.value("slot_id", "") != slot.slot ||
+        order.value("station_id", "") != slot.station))) {
         feedback(id, "rejected", "invalid_target");
         return;
       }
@@ -338,6 +343,8 @@ private:
       }
       auto request = std::make_shared<SubmitTask::Request>();
       request->task_id = id;
+      request->task_type = pick ? "navigate_and_pick" : "navigate";
+      if (pick) request->pick_target_id = slot.object;
       request->x = x;
       request->y = y;
       request->yaw = yaw;
@@ -406,7 +413,8 @@ private:
     last_task_ = task;
     last_task_update_ = std::chrono::steady_clock::now();
     const auto & state = task->state;
-    if (state == "WAITING_NAV_ACCEPT" || state == "NAVIGATING" || state == "CANCELING") {
+    if (state == "WAITING_NAV_ACCEPT" || state == "NAVIGATING" || state == "DOCKING" ||
+      state == "PICKING" || state == "CANCELING") {
       if (active_order_.empty() || active_order_ == task->task_id) {
         active_order_ = task->task_id;
         active_order_confirmed_ = last_task_update_;
@@ -421,6 +429,12 @@ private:
     const auto & id = task.task_id;
     const auto & state = task.state;
     const auto previous = seen_.find(id);
+    if (state == "DOCKING" || state == "PICKING") {
+      if (previous == seen_.end() || previous->second["reason"] != state) {
+        feedback(id, "executing", state.c_str());
+      }
+      return;
+    }
     if (state == "NAVIGATING") {
       if (previous == seen_.end()) {
         feedback(id, "accepted");
@@ -437,7 +451,7 @@ private:
       return;
     }
     if (state == "SUCCEEDED") {
-      feedback(id, "succeeded");
+      feedback(id, "succeeded", task.detail.c_str());
     } else if (state == "CANCELED") {
       feedback(id, "canceled");
     } else if (state == "FAILED") {

@@ -56,12 +56,13 @@
         </div>
       </section>
 
-      <section class="panel commands" aria-label="导航指令">
-        <div class="panel-header"><h2>导航指令</h2><span id="order-heartbeat">等待心跳</span></div>
+      <section class="panel commands" aria-label="机器人任务">
+        <div class="panel-header"><h2>机器人任务</h2><span id="order-heartbeat">等待心跳</span></div>
         <form id="order-form">
           <label for="order-target">目的地</label>
           <select id="order-target" required><option value="">选择站点或货位</option></select>
           <button id="order-submit" type="submit" disabled>发送导航</button>
+          <button id="order-pick" type="submit" hidden disabled>导航并抓取</button>
           <button id="order-cancel" type="button" disabled>取消任务</button>
         </form>
         <p id="order-status" role="status">暂无指令</p>

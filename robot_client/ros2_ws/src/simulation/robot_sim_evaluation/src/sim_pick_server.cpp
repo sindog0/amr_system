@@ -1,3 +1,4 @@
+#include <robot_interfaces/pick_slot.hpp>
 #include "robot_manipulation/pick_executor.hpp"
 #include "robot_sim_evaluation/factory_rack_scene.hpp"
 #include <robot_interfaces/action/pick_at_dock.hpp>
@@ -208,7 +209,7 @@ PickResult pick_at_dock(
       return {PickOutcome::Canceled, PickStep::ValidateTarget, "PICK_CANCELED"};
     }
     const auto & docked = *settled;
-    if (std::abs(docked.world_from_carton.getOrigin().z() - 0.665) > 0.02) {
+    if (std::abs(docked.world_from_carton.getOrigin().z() - robot_interfaces::pick_slot(object_id).center_height()) > 0.02) {
       throw std::runtime_error("CARTON_NOT_ON_PICK_SHELF");
     }
     if (!is_in_range(docked)) {
@@ -311,7 +312,7 @@ public:
     server_ = rclcpp_action::create_server<Pick>(
       this, "/robot/manipulation/pick",
       [this](const auto &, const auto & goal) {
-        if (busy_ || goal->object_id != "rack_b_l01_c02") {
+        if (busy_ || goal->object_id.empty() || robot_interfaces::pick_slot(goal->object_id).object != goal->object_id) {
           return rclcpp_action::GoalResponse::REJECT;
         }
         busy_ = true;

@@ -1,7 +1,7 @@
 carton_localizer:
   ros__parameters:
     roi_min: [0.38, -0.48, 0.638]
-    roi_max: [1.25, 0.48, 0.86]
+    roi_max: [1.25, 0.48, 0.725]
     carton_width_depth_height: [0.055, 0.090, 0.070]
     min_points: 40
     stable_frames: 5

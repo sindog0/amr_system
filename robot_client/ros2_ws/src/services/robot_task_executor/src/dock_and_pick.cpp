@@ -1,3 +1,4 @@
+#include <robot_interfaces/pick_slot.hpp>
 #include "robot_task_executor/dock_and_pick.hpp"
 
 #include <chrono>
@@ -7,6 +8,7 @@
 
 #include <nav2_msgs/action/dock_robot.hpp>
 #include <rclcpp/wait_for_message.hpp>
+#include <rclcpp/parameter_client.hpp>
 #include <rclcpp_action/rclcpp_action.hpp>
 #include <robot_interfaces/action/pick_at_dock.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
@@ -21,6 +23,7 @@ namespace
 using namespace std::chrono_literals;
 
 bool run_visual_dock(
+  const robot_interfaces::PickSlot & slot,
   const rclcpp::Node::SharedPtr & node, const std::function<bool()> & canceled)
 {
   using Dock = nav2_msgs::action::DockRobot;
@@ -32,11 +35,29 @@ bool run_visual_dock(
     return false;
   }
 
+  auto detector = std::make_shared<rclcpp::AsyncParametersClient>(node, "/rack_tag_detector");
+  if (!detector->wait_for_service(3s)) {throw std::runtime_error("TAG_DETECTOR_UNAVAILABLE");}
+  auto selection = detector->set_parameters({rclcpp::Parameter("target_tag", slot.tag)});
+  if (selection.wait_for(3s) != std::future_status::ready || !selection.get().at(0).successful) {
+    throw std::runtime_error("TAG_SELECTION_FAILED");
+  }
+  geometry_msgs::msg::PoseStamped observed;
+  rclcpp::SubscriptionOptions options;
+  auto group = node->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive, false);
+  options.callback_group = group;
+  auto sub = node->create_subscription<geometry_msgs::msg::PoseStamped>(
+    "/rack_tags/tag_" + std::to_string(slot.tag) + "/reference_pose", 1,
+    [](geometry_msgs::msg::PoseStamped::ConstSharedPtr) {}, options);
+  if (!rclcpp::wait_for_message(observed, sub, node->get_node_base_interface()->get_context(), 5s))
+  {
+    throw std::runtime_error("TARGET_TAG_NOT_VISIBLE");
+  }
+  if (canceled()) {return false;}
   Dock::Goal goal;
   goal.use_dock_id = true;
-  goal.dock_id = "rack_b_pick";
+  goal.dock_id = slot.dock;
   goal.navigate_to_staging_pose = false;
-  RCLCPP_INFO(node->get_logger(), "Handing off to AprilTag docking at rack B");
+  RCLCPP_INFO(node->get_logger(), "Handing off to AprilTag docking at %s", slot.dock.c_str());
   auto acceptance = client->async_send_goal(goal);
   while (acceptance.wait_for(100ms) != std::future_status::ready) {
     if (!rclcpp::ok()) {
@@ -118,7 +139,7 @@ PickResult pick_at_dock(
   if (!client->wait_for_action_server(5s)) {
     return {PickOutcome::Failed, "PICK_SERVER_UNAVAILABLE"};
   }
-  if (!run_visual_dock(node, canceled)) {
+  if (!run_visual_dock(robot_interfaces::pick_slot(object_id), node, canceled)) {
     return {PickOutcome::Canceled, "PICK_CANCELED"};
   }
   verify_visual_alignment(node);

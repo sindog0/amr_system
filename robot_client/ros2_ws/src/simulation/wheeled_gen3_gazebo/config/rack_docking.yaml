@@ -26,11 +26,43 @@ docking_server:
       use_stall_detection: false
       filter_coef: 0.2
 
-    docks: [rack_b_pick]
-    rack_b_pick:
+    docks: [rack_a_c01, rack_a_c02, rack_a_c03, rack_b_c01, rack_b_c02, rack_b_c03, rack_c_c01, rack_c_c02, rack_c_c03]
+    rack_a_c01:
+      type: rack_apriltag
+      frame: map
+      pose: [-6.199, 4.60, 1.570796]
+    rack_a_c02:
+      type: rack_apriltag
+      frame: map
+      pose: [-5.399, 4.60, 1.570796]
+    rack_a_c03:
+      type: rack_apriltag
+      frame: map
+      pose: [-4.599, 4.60, 1.570796]
+    rack_b_c01:
+      type: rack_apriltag
+      frame: map
+      pose: [-2.199, 4.60, 1.570796]
+    rack_b_c02:
       type: rack_apriltag
       frame: map
       pose: [-1.399, 4.60, 1.570796]
+    rack_b_c03:
+      type: rack_apriltag
+      frame: map
+      pose: [-0.599, 4.60, 1.570796]
+    rack_c_c01:
+      type: rack_apriltag
+      frame: map
+      pose: [1.801, 4.60, 1.570796]
+    rack_c_c02:
+      type: rack_apriltag
+      frame: map
+      pose: [2.601, 4.60, 1.570796]
+    rack_c_c03:
+      type: rack_apriltag
+      frame: map
+      pose: [3.401, 4.60, 1.570796]
 
     controller:
       v_linear_min: 0.025

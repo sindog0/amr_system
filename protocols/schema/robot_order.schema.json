@@ -6,7 +6,7 @@
     "robot_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]+$"},
     "order_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
     "cancel_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
-    "type": {"enum": ["navigate", "cancel"]},
+    "type": {"enum": ["navigate", "navigate_and_pick", "cancel"]},
     "station_id": {"type": "string", "minLength": 1},
     "slot_id": {"type": "string", "minLength": 1},
     "expires_at_ms": {"type": "integer", "minimum": 0},
@@ -21,7 +21,17 @@
       }
     }
   },
-  "if": {"properties": {"type": {"const": "navigate"}}},
+  "allOf": [{
+    "if": {"properties": {"type": {"const": "navigate_and_pick"}}},
+    "then": {
+      "required": ["slot_id"],
+      "properties": {
+        "slot_id": {"type": "string", "pattern": "^RACK-[ABC]-L0[1-3]-C0[1-3]$"},
+        "station_id": {"type": "string", "pattern": "^PICK-[ABC]-C0[1-3]$"}
+      }
+    }
+  }],
+  "if": {"properties": {"type": {"enum": ["navigate", "navigate_and_pick"]}}},
   "then": {"required": ["station_id", "target"]},
   "else": {"required": ["cancel_id"]}
 }

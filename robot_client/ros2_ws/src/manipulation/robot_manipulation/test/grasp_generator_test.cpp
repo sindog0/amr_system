@@ -1,3 +1,4 @@
+#include <robot_interfaces/pick_slot.hpp>
 #include <gtest/gtest.h>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #include "robot_manipulation/rack_scene.hpp"
@@ -56,4 +57,24 @@ TEST(GraspGenerator, RackTransformAndValidation)
   p.orientation.w = NAN;
   EXPECT_THROW(generate_grasp(p, config), std::invalid_argument);
 }
+}
+
+TEST(PickSlot, RoutesAllRacksLevelsAndColumns)
+{
+  for (int rack = 0; rack < 3; ++rack) {
+    for (int column = 1; column <= 3; ++column) {
+      for (int level = 1; level <= 3; ++level) {
+        const auto id = std::string("RACK-") + char('A' + rack) + "-L0" +
+          std::to_string(level) + "-C0" + std::to_string(column);
+        const auto slot = robot_interfaces::pick_slot(id);
+        ASSERT_TRUE(slot);
+        EXPECT_EQ(slot.tag, 7 + 3 * rack + column);
+        EXPECT_EQ(robot_interfaces::pick_slot(slot.object).slot, id);
+        EXPECT_NEAR(slot.center_height(), 0.665 + 0.2 * (level - 1), 1e-8);
+      }
+    }
+  }
+  EXPECT_FALSE(robot_interfaces::pick_slot("rack_d_l01_c02"));
+  EXPECT_FALSE(robot_interfaces::pick_slot("rack_b_l04_c02"));
+  EXPECT_FALSE(robot_interfaces::pick_slot("rack_b_l01_c04"));
 }
