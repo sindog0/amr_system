@@ -332,3 +332,14 @@ pgrep -af '^gz sim server$'
 **排查**　启动日志出现 `failed to send response to /docking_server/change_state (timeout)`。执行 `ros2 lifecycle get /bt_navigator` 得到 `active`，但 `ros2 lifecycle get /docking_server` 得到 `inactive`。此时即使派单服务已经出现，对接流程也未就绪。
 
 **处理和验证**　在 [对接启动文件](robot_client/ros2_ws/src/simulation/wheeled_gen3_gazebo/launch/rack_docking.launch.py) 中将生命周期管理器延后 2 秒启动，给服务发现留出时间。重启后对接服务进入 `active`。日志能确认响应超时，尚不能证明 DDS 发现延迟是唯一原因。后续复测要单独记录冷启动成功率。
+
+## 17. 把纸箱加入碰撞场景后，直线接近只能完成 83.33%
+
+**复现条件**　第二阶段独立预览使用腕部点云测得的纸箱中心、AprilTag 测得的货架参考系和已知尺寸。纸箱在闭爪之前作为障碍物参与检查。
+
+1. 沿用原抓取工具偏移 124 mm，预抓取通过，接近路径停在 83.33%。查看 MoveIt 碰撞对，发现纸箱和夹爪底座重叠。
+2. 改为 147 mm 时接近完成率达到 100%，但在模拟闭爪时左侧内连杆触碰纸箱。只检查机械臂到达抓取点会漏掉这一步。
+3. 将[预览工具偏移](robot_client/ros2_ws/src/manipulation/robot_manipulation/config/grasp.yaml) 改为 160 mm，在 20 个闭合采样点检查碰撞，核对两侧指垫与纸箱侧面的位置，再附着纸箱检查抬升和回撤。
+4. 原位、世界系平移 (−30, +30) mm 并偏转 +10°、平移 (+30, −30) mm 并偏转 −10° 的三组预览均完成四段规划。移走纸箱后返回 `No fresh stable carton`。
+
+**验证边界**　160 mm 仅用于[规划预览](robot_client/ros2_ws/src/manipulation/robot_manipulation/src/grasp_planner.cpp)。接触位置符合几何条件仍可能滑脱，需要第三阶段单独验证实际夹持和离架。原有派单抓取参数未修改。

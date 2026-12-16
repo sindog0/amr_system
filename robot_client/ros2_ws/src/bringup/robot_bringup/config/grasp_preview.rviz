@@ -1,0 +1,33 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Global Options:
+    Fixed Frame: base_footprint
+  Displays:
+    - Class: rviz_default_plugins/RobotModel
+      Name: Current robot
+      Enabled: true
+      Alpha: 0.35
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Grasp targets
+      Enabled: true
+      Topic:
+        Value: /grasp_preview/markers
+    - Class: moveit_rviz_plugin/Trajectory
+      Name: Preview only
+      Enabled: true
+      Robot Description: robot_description
+      Trajectory Topic: /grasp_preview/trajectory
+      Loop Animation: true
+      State Display Time: 0.05 s
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 1.55
+      Focal Point: {X: 0.55, Y: 0.08, Z: 0.70}
+      Pitch: 0.37
+      Yaw: 2.2

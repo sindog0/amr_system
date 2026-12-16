@@ -1,0 +1,9 @@
+grasp_preview:
+  ros__parameters:
+    tool_offset: 0.160
+    height_offset: 0.016
+    approach: 0.088
+    lift: 0.030
+    retreat: 0.118
+    grip_rad: 0.31
+    carton_depth_width_height: [0.090, 0.055, 0.070]

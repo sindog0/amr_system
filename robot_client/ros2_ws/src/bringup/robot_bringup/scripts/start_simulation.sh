@@ -109,7 +109,7 @@ robot_launch=wheeled_gazebo.launch.py
 case "${SIM_WITH_ARM:-false}" in
     false) ;;
     true) robot_launch=wheeled_arm_gazebo.launch.py ;;
-    gen3)
+    gen3|gen3_preview)
         robot_package=wheeled_gen3_gazebo
         robot_launch=wheeled_gen3_gazebo.launch.py
         for description in "$robot_package" kortex_description robotiq_description; do
@@ -119,9 +119,16 @@ case "${SIM_WITH_ARM:-false}" in
             fi
             export GZ_SIM_RESOURCE_PATH="$(dirname "$share")${GZ_SIM_RESOURCE_PATH:+:$GZ_SIM_RESOURCE_PATH}"
         done
+        if [[ "$SIM_WITH_ARM" == gen3_preview ]]; then
+            if [[ -n "${MQTT_BROKER_HOST:-}" || "$exploration" == true ]]; then
+                echo "抓取预览请单独启动，不支持 RMS 或探索模式。" >&2
+                exit 1
+            fi
+            set -- spawn_x:=-1.399 spawn_y:=4.60 spawn_yaw:=1.570796 camera_rtsp:=false "$@"
+        fi
         nav_profile=(robot_model:=wheeled_gen3)
         amcl_profile=("${nav_profile[@]}" stationary_updates:=true "odom_topic:=$odom_topic")
-        if [[ "$exploration" == false ]]; then
+        if [[ "$exploration" == false && "$SIM_WITH_ARM" != gen3_preview ]]; then
             start_pick_stack=true
             for package in wheeled_gen3_moveit_config robot_task_client robot_bringup robot_sim_evaluation robot_task_executor robot_tag_detection robot_pose_estimation; do
                 if ! ros2 pkg prefix "$package" >/dev/null 2>&1; then
@@ -135,7 +142,7 @@ case "${SIM_WITH_ARM:-false}" in
             fi
         fi
         ;;
-    *) echo "SIM_WITH_ARM 必须为 false、true 或 gen3。" >&2; exit 1 ;;
+    *) echo "SIM_WITH_ARM 必须为 false、true、gen3 或 gen3_preview。" >&2; exit 1 ;;
 esac
 
 start_launch factory_world factory_world.launch.py
@@ -143,6 +150,13 @@ wait_ready 'Gazebo 工厂世界' factory_ready
 
 start_launch "$robot_package" "$robot_launch" world_name:=factory_map "$@" "use_ekf:=$use_ekf"
 wait_ready '机器人控制器' robot_ready
+
+if [[ "${SIM_WITH_ARM:-false}" == gen3_preview ]]; then
+    start_launch robot_bringup grasp_preview.launch.py start_detector:=true
+    echo "仅预览，等待 RViz 显示抓取点后运行 ros2 service call /grasp_preview/plan std_srvs/srv/Trigger '{}'"
+    wait -n "${launch_pids[@]}"
+    exit $?
+fi
 
 if [[ "$exploration" == true ]]; then
     start_launch wheeled_navigation exploration.launch.py \

@@ -156,3 +156,29 @@ ros2 run robot_sim_evaluation carton_pose_eval
 | +30 / −30 | −10° | 0.419 mm | 0.031° |
 
 各组包含 10 个滑动窗口输出，窗口之间有重叠。这些数据仅代表当前模型、视角及静止条件。
+
+## 第二阶段 · 视觉抓取预览
+
+在仓库根目录运行。先关闭旧仿真。该模式让机器人在 B 架前出生，自动启动视觉、独立规划节点和 RViz，无需 Nav2、派单或抓取服务。
+
+```bash
+SIM_WITH_ARM=gen3_preview ./robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh
+```
+
+RViz 出现绿色纸箱和灰色货架后，在另一个终端运行以下命令。每次调用只规划一次。
+
+```bash
+source robot_client/ros2_ws/install/setup.bash
+ros2 service call /grasp_preview/plan std_srvs/srv/Trigger '{}'
+```
+
+如果已通过常规 Gen3 一键脚本启动仿真且机器人已对接，可在加载工作空间后单独运行
+`ros2 launch robot_bringup grasp_preview.launch.py`。保持底盘静止，勿同时派单。
+
+- `/rack_b/reference_pose` 是前置相机检测到的标签 12 在地面的投影，+X 向架内。它和停车目标相差 0.74 m。
+- `/grasp_preview/targets` 依次发布蓝色预抓取、红色抓取、黄色抬升、紫色回撤四个位姿。箭头表示工具 +Z 方向。位置参考 `base_footprint`，工具为 `gen3_end_effector_link`。
+- `/grasp_preview/markers` 随观测更新。抓取输入与标签各自最多 0.5 秒，时间差最多 0.25 秒。缺少有效输入时服务最多等待 5 秒。
+- `/grasp_preview/trajectory` 仅在四段规划成功后发布。RViz 回放上一次成功的快照，纸箱移动后需重新请求。绿色纸箱显示实测位置，附着模型仅用于碰撞检查。
+- 本地 MoveIt 场景使用 [B 架尺寸](../../manipulation/robot_manipulation/config/rack_geometry.yaml)，不读取 Gazebo 世界或真值。仅建模目标货架和单个直立纸箱。第一层托板为配置中的第二个盒子，抬升起点允许纸箱与托板有 2 mm 以内的测量重叠。机械臂与货架始终检查碰撞。
+- [抓取参数](../../manipulation/robot_manipulation/config/grasp.yaml) 只影响预览。预览假设手爪已张开，闭爪按 0.31 rad 分 20 步检查，指垫与纸箱允许接触。检查两侧指垫位置后才将纸箱附着到末端，检查抬升和回撤路径。笛卡尔段时间用于动画，未验证实际夹持力、滑移或控制时序。
+- 正常派单仍使用原有仿真服务。`gen3_preview` 不发送机械臂或夹爪命令。

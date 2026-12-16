@@ -33,6 +33,7 @@ public:
             RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "%s", e.what());
           }
       });
+    rack_ = create_publisher<Pose>("/rack_b/reference_pose", 1);
     pub_ = create_publisher<Pose>("/rack_b/dock_pose", 10);
     timer_ = create_wall_timer(40ms, [this]() {publish_pending();});
   }
@@ -79,11 +80,25 @@ private:
     Pose pose;
     pose.header.frame_id = "camera_link";
     pose.header.stamp = image->header.stamp;
-    pose.pose.position.x = t[2] - 0.74 * std::cos(yaw);
-    pose.pose.position.y = -t[0] - 0.74 * std::sin(yaw);
+    pose.pose.position.x = t[2];
+    pose.pose.position.y = -t[0];
     pose.pose.position.z = -t[1];
     pose.pose.orientation.z = std::sin(yaw / 2);
     pose.pose.orientation.w = std::cos(yaw / 2);
+    // The front camera is rigidly attached. Project tag 12 to the floor,
+    // with +X pointing into the rack. Docking still uses its own odom TF queue.
+    try {
+      Pose rack;
+      tf2::doTransform(pose, rack, buffer_.lookupTransform(
+        "base_footprint", pose.header.frame_id, rclcpp::Time(pose.header.stamp)));
+      rack.header.stamp = pose.header.stamp;
+      rack.pose.position.z = 0;
+      rack_->publish(rack);
+    } catch (const tf2::TransformException & e) {
+      RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 5000, "%s", e.what());
+    }
+    pose.pose.position.x -= 0.74 * std::cos(yaw);
+    pose.pose.position.y -= 0.74 * std::sin(yaw);
     pending_.push_back(pose);
     if (pending_.size() > 8) {pending_.pop_front();}
   }
@@ -122,7 +137,7 @@ private:
   Info::ConstSharedPtr info_;
   rclcpp::Subscription<Info>::SharedPtr info_sub_;
   rclcpp::Subscription<Image>::SharedPtr image_sub_;
-  rclcpp::Publisher<Pose>::SharedPtr pub_;
+  rclcpp::Publisher<Pose>::SharedPtr pub_, rack_;
   rclcpp::TimerBase::SharedPtr timer_;
 };
 

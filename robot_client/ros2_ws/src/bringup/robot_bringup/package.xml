@@ -17,5 +17,12 @@
   <exec_depend>wheeled_navigation</exec_depend>
   <exec_depend>robot_task_client</exec_depend>
   <exec_depend>robot_agent</exec_depend>
+  <exec_depend>robot_manipulation</exec_depend>
+  <exec_depend>robot_tag_detection</exec_depend>
+  <exec_depend>moveit_ros_visualization</exec_depend>
+  <exec_depend>moveit_planners_ompl</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>moveit_configs_utils</exec_depend>
+  <exec_depend>rviz2</exec_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>
