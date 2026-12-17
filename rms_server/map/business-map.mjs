@@ -11,7 +11,19 @@ export function loadBusinessMap(fixtures) {
       throw new Error(`Unknown zone ${station.zone_id} for station ${id}`);
     }
     const [x_m, y_m, yaw_rad] = station.pose;
-    return { id, zone_id: station.zone_id, type: station.type, pose: { x_m, y_m, yaw_rad } };
+    const entry = { id, zone_id: station.zone_id, type: station.type, pose: { x_m, y_m, yaw_rad } };
+    if (station.type === 'workstation') {
+      if (fixtures[station.fixture_id]?.type !== 'workstation' ||
+          station.handover_surface?.length !== 3 || !station.handover_surface.every(Number.isFinite)) {
+        throw new Error(`Invalid workstation fixture or handover surface for ${id}`);
+      }
+      const [x_m, y_m, z_m] = station.handover_surface;
+      entry.cells = fixtures[station.fixture_id].cells;
+      entry.name = station.name;
+      entry.fixture_id = station.fixture_id;
+      entry.handover_surface = { x_m, y_m, z_m };
+    }
+    return entry;
   });
   const slots = [];
   const racks = Object.entries(layout.racks).map(([id, rack]) => {

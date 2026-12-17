@@ -17,7 +17,7 @@ const reasons = {
 };
 const busy = new Set(['submitted', 'accepted', 'executing', 'canceling']);
 
-export function createOrderPanel() {
+export function createOrderPanel(onWorkstations = () => {}) {
   const form = document.getElementById('order-form');
   const target = document.getElementById('order-target');
   const submit = document.getElementById('order-submit');
@@ -48,16 +48,20 @@ export function createOrderPanel() {
   }
 
   loadBusinessMap().then((layout) => {
+    const workstations = layout.stations.filter(s => s.type === 'workstation');
+    onWorkstations(workstations);
     for (const [label, kind, entries] of [
-      ['停靠站点', 'station_id', layout.stations], ['货位', 'slot_id', layout.slots],
+      ['搬运工位', 'station_id', workstations],
+      ['停靠站点', 'station_id', layout.stations.filter(s => s.type !== 'workstation')],
+      ['货位', 'slot_id', layout.slots],
     ]) {
       const group = document.createElement('optgroup');
       group.label = label;
-      for (const { id, pick_station_id } of entries) {
+      for (const { id, name, pick_station_id } of entries) {
         const value = `${kind}:${id}`;
         if (pick_station_id) pickTargets.add(value);
         const label = kind === 'slot_id' && !pick_station_id ? `${id}（仅导航）` : id;
-        group.append(new Option(label, value));
+        group.append(new Option(name ? `${label} · ${name}` : label, value));
       }
       target.append(group);
     }

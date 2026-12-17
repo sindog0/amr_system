@@ -9624,5 +9624,577 @@
         </visual>
       </link>
     </model>
+    <model name="workstation_01">
+      <static>true</static>
+      <pose>-4.4990 -6.1600 0 0 0 0</pose>
+      <link name="fixture">
+        <collision name="cabinet_collision">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+        </collision>
+        <collision name="worktop_collision">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+        </collision>
+        <visual name="cabinet">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="worktop">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_0">
+          <pose>-0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_0">
+          <pose>-0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_1">
+          <pose>-0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_1">
+          <pose>-0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_2">
+          <pose>-0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_2">
+          <pose>-0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_0">
+          <pose>-0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_0">
+          <pose>-0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_0">
+          <pose>0.0000 0.1600 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_0">
+          <pose>0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_0">
+          <pose>0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_1">
+          <pose>0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_1">
+          <pose>0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_2">
+          <pose>0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_2">
+          <pose>0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_1">
+          <pose>0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_1">
+          <pose>0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_1">
+          <pose>0.0000 0.3400 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <visual name="sign">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+          <material><ambient>0.05 0.42 0.78 1</ambient><diffuse>0.05 0.42 0.78 1</diffuse></material>
+        </visual>
+        <collision name="sign_collision">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+        </collision>
+        <visual name="digit_1">
+          <pose>-0.0550 -0.3080 0.9750 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_2">
+          <pose>-0.0550 -0.3080 0.8650 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="workstation_02">
+      <static>true</static>
+      <pose>-2.4990 -6.1600 0 0 0 0</pose>
+      <link name="fixture">
+        <collision name="cabinet_collision">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+        </collision>
+        <collision name="worktop_collision">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+        </collision>
+        <visual name="cabinet">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="worktop">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_0">
+          <pose>-0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_0">
+          <pose>-0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_1">
+          <pose>-0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_1">
+          <pose>-0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_2">
+          <pose>-0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_2">
+          <pose>-0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_0">
+          <pose>-0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_0">
+          <pose>-0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_0">
+          <pose>0.0000 0.1600 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_0">
+          <pose>0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_0">
+          <pose>0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_1">
+          <pose>0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_1">
+          <pose>0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_2">
+          <pose>0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_2">
+          <pose>0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_1">
+          <pose>0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_1">
+          <pose>0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_1">
+          <pose>0.0000 0.3400 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <visual name="sign">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+          <material><ambient>0.04 0.59 0.42 1</ambient><diffuse>0.04 0.59 0.42 1</diffuse></material>
+        </visual>
+        <collision name="sign_collision">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+        </collision>
+        <visual name="digit_0">
+          <pose>0.0000 -0.3080 1.0300 0 0 0</pose>
+          <geometry><box><size>0.1100 0.0040 0.0200</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_1">
+          <pose>-0.0550 -0.3080 0.9750 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_6">
+          <pose>0.0000 -0.3080 0.9200 0 0 0</pose>
+          <geometry><box><size>0.1100 0.0040 0.0200</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_4">
+          <pose>0.0550 -0.3080 0.8650 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_3">
+          <pose>0.0000 -0.3080 0.8100 0 0 0</pose>
+          <geometry><box><size>0.1100 0.0040 0.0200</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="workstation_03">
+      <static>true</static>
+      <pose>1.5010 -6.1600 0 0 0 0</pose>
+      <link name="fixture">
+        <collision name="cabinet_collision">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+        </collision>
+        <collision name="worktop_collision">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+        </collision>
+        <visual name="cabinet">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="worktop">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_0">
+          <pose>-0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_0">
+          <pose>-0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_1">
+          <pose>-0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_1">
+          <pose>-0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_2">
+          <pose>-0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_2">
+          <pose>-0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_0">
+          <pose>-0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_0">
+          <pose>-0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_0">
+          <pose>0.0000 0.1600 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_0">
+          <pose>0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_0">
+          <pose>0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_1">
+          <pose>0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_1">
+          <pose>0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_2">
+          <pose>0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_2">
+          <pose>0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_1">
+          <pose>0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_1">
+          <pose>0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_1">
+          <pose>0.0000 0.3400 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <visual name="sign">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+          <material><ambient>0.96 0.44 0.06 1</ambient><diffuse>0.96 0.44 0.06 1</diffuse></material>
+        </visual>
+        <collision name="sign_collision">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+        </collision>
+        <visual name="digit_0">
+          <pose>0.0000 -0.3080 1.0300 0 0 0</pose>
+          <geometry><box><size>0.1100 0.0040 0.0200</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_1">
+          <pose>-0.0550 -0.3080 0.9750 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_6">
+          <pose>0.0000 -0.3080 0.9200 0 0 0</pose>
+          <geometry><box><size>0.1100 0.0040 0.0200</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_2">
+          <pose>-0.0550 -0.3080 0.8650 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_3">
+          <pose>0.0000 -0.3080 0.8100 0 0 0</pose>
+          <geometry><box><size>0.1100 0.0040 0.0200</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <model name="workstation_04">
+      <static>true</static>
+      <pose>3.5010 -6.1600 0 0 0 0</pose>
+      <link name="fixture">
+        <collision name="cabinet_collision">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+        </collision>
+        <collision name="worktop_collision">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+        </collision>
+        <visual name="cabinet">
+          <pose>0.0000 0.0000 0.3500 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.7000</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="worktop">
+          <pose>0.0000 0.0000 0.7300 0 0 0</pose>
+          <geometry><box><size>1.4000 0.7000 0.0600</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_0">
+          <pose>-0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_0">
+          <pose>-0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_1">
+          <pose>-0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_1">
+          <pose>-0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_0_2">
+          <pose>-0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="handle_0_2">
+          <pose>-0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_0">
+          <pose>-0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_0">
+          <pose>-0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_0">
+          <pose>0.0000 0.1600 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_0">
+          <pose>0.3400 0.3520 0.1900 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_0">
+          <pose>0.3400 0.3560 0.2300 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_1">
+          <pose>0.3400 0.3520 0.3800 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_1">
+          <pose>0.3400 0.3560 0.4200 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="drawer_1_2">
+          <pose>0.3400 0.3520 0.5700 0 0 0</pose>
+          <geometry><box><size>0.6500 0.0040 0.1770</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="handle_1_2">
+          <pose>0.3400 0.3560 0.6100 0 0 0</pose>
+          <geometry><box><size>0.2200 0.0060 0.0180</size></box></geometry>
+          <material><ambient>0.15 0.20 0.26 1</ambient><diffuse>0.15 0.20 0.26 1</diffuse></material>
+        </visual>
+        <visual name="bay_1">
+          <pose>0.5500 1.1700 0.0030 0 0 0</pose>
+          <geometry><box><size>0.0350 1.3500 0.0020</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="pad_x_1">
+          <pose>0.1400 0.2500 0.7605 0 0 0</pose>
+          <geometry><box><size>0.0120 0.1800 0.0010</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="pad_y_1">
+          <pose>0.0000 0.3400 0.7605 0 0 0</pose>
+          <geometry><box><size>0.2900 0.0120 0.0010</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <visual name="sign">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+          <material><ambient>0.54 0.29 0.76 1</ambient><diffuse>0.54 0.29 0.76 1</diffuse></material>
+        </visual>
+        <collision name="sign_collision">
+          <pose>0.0000 -0.3300 0.9200 0 0 0</pose>
+          <geometry><box><size>1.4000 0.0400 0.3200</size></box></geometry>
+        </collision>
+        <visual name="digit_5">
+          <pose>0.0550 -0.3080 0.9750 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_6">
+          <pose>0.0000 -0.3080 0.9200 0 0 0</pose>
+          <geometry><box><size>0.1100 0.0040 0.0200</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_1">
+          <pose>-0.0550 -0.3080 0.9750 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+        <visual name="digit_2">
+          <pose>-0.0550 -0.3080 0.8650 0 0 0</pose>
+          <geometry><box><size>0.0200 0.0040 0.1100</size></box></geometry>
+          <material><ambient>0.91 0.94 0.96 1</ambient><diffuse>0.91 0.94 0.96 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
   </world>
 </sdf>

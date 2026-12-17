@@ -3,6 +3,10 @@ frame_id: map
 
 # Polygon vertices are [x, y] in metres in the static factory map.
 zones:
+  PRODUCTION-SOUTH:
+    name: 南侧生产区
+    type: production
+    boundary: [[-5.3, -6.55], [4.3, -6.55], [4.3, -4.30], [-5.3, -4.30]]
   STORAGE-NORTH:
     name: 北侧货架区
     type: storage
@@ -14,6 +18,34 @@ zones:
 
 # Each pose is [x, y, yaw] in metres and radians.
 stations:
+  WS-01:
+    name: 装配工位
+    type: workstation
+    zone_id: PRODUCTION-SOUTH
+    fixture_id: workstation_01
+    pose: [-4.499, -4.99, -1.570796]
+    handover_surface: [-4.499, -5.91, 0.76]
+  WS-02:
+    name: 质检工位
+    type: workstation
+    zone_id: PRODUCTION-SOUTH
+    fixture_id: workstation_02
+    pose: [-2.499, -4.99, -1.570796]
+    handover_surface: [-2.499, -5.91, 0.76]
+  WS-03:
+    name: 包装工位
+    type: workstation
+    zone_id: PRODUCTION-SOUTH
+    fixture_id: workstation_03
+    pose: [1.501, -4.99, -1.570796]
+    handover_surface: [1.501, -5.91, 0.76]
+  WS-04:
+    name: 出库工位
+    type: workstation
+    zone_id: PRODUCTION-SOUTH
+    fixture_id: workstation_04
+    pose: [3.501, -4.99, -1.570796]
+    handover_surface: [3.501, -5.91, 0.76]
   ACCESS-A-EAST: {zone_id: STORAGE-NORTH, type: rack_access, pose: [-4.649, 4.490, 1.570796]}
   ACCESS-B-C01: {zone_id: STORAGE-NORTH, type: rack_access, pose: [-2.299, 4.490, 1.570796]}
   ACCESS-B-C02: {zone_id: STORAGE-NORTH, type: rack_access, pose: [-1.499, 4.490, 1.570796]}

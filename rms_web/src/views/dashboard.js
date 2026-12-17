@@ -18,7 +18,7 @@ export function mountDashboard() {
   });
   const map = createTrackingMap(el('map'));
   const renderCamera = createCameraPanel();
-  const renderOrders = createOrderPanel();
+  const renderOrders = createOrderPanel(stations => { map.setWorkstations(stations); render(); });
   let config;
   let lastEvent;
 

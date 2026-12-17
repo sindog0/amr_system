@@ -1,16 +1,37 @@
 export function createTrackingMap(canvas) {
   let mapImage;
   let config;
+  let workstations = [];
+  function project(point) {
+    const [ox, oy, angle] = config.origin;
+    const dx = point.x_m - ox, dy = point.y_m - oy;
+    return [
+      (Math.cos(angle) * dx + Math.sin(angle) * dy) / config.resolution,
+      canvas.height - (-Math.sin(angle) * dx + Math.cos(angle) * dy) / config.resolution,
+    ];
+  }
   function draw(pose) {
     if (!mapImage) return;
     const ctx = canvas.getContext('2d');
     ctx.putImageData(mapImage, 0, 0);
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 8px sans-serif';
+    for (const station of workstations) {
+      const [px, py] = project(station.pose);
+      const [row, col, height, width] = station.cells;
+      ctx.fillStyle = '#ffcc69';
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillRect(col, row, width, height);
+      ctx.fillStyle = '#0e1e30';
+      ctx.fillText(station.id, col + width / 2, row + height / 2 + 3);
+    }
+    ctx.restore();
     if (pose?.frame_id !== 'map') return;
-    const [ox, oy, angle] = config.origin;
-    const dx = pose.x_m - ox;
-    const dy = pose.y_m - oy;
-    const x = (Math.cos(angle) * dx + Math.sin(angle) * dy) / config.resolution;
-    const y = canvas.height - (-Math.sin(angle) * dx + Math.cos(angle) * dy) / config.resolution;
+    const angle = config.origin[2];
+    const [x, y] = project(pose);
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle - pose.yaw_rad);
@@ -63,6 +84,7 @@ export function createTrackingMap(canvas) {
 
 
   return {
+    setWorkstations(stations) { workstations = stations; },
     load(buffer, metadata) {
       config = metadata;
       mapImage = parseMap(buffer);

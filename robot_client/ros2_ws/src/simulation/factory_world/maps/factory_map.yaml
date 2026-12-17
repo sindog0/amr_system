@@ -11,3 +11,7 @@ factory_fixtures:
   rack_b: {type: rack, cells: [25, 147, 11, 48]}
   rack_c: {type: rack, cells: [25, 227, 11, 48]}
   charging_station: {type: charger, cells: [19, 352, 6, 17]}
+  workstation_01: {type: workstation, cells: [259, 97, 14, 28]}
+  workstation_02: {type: workstation, cells: [259, 137, 14, 28]}
+  workstation_03: {type: workstation, cells: [259, 217, 14, 28]}
+  workstation_04: {type: workstation, cells: [259, 257, 14, 28]}

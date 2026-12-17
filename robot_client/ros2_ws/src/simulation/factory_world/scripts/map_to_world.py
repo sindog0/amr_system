@@ -210,6 +210,45 @@ def add_rack_docking_tag(box, depth, offset, tag_id):
                     (cell, 0.001, cell), '0 0 0 1')
 
 
+def add_workstation(box, number, width, depth):
+    """North-facing cabinet bench. The handover markings are flush with the top."""
+    accent = ('0.05 0.42 0.78 1', '0.04 0.59 0.42 1', '0.96 0.44 0.06 1',
+              '0.54 0.29 0.76 1')[number - 1]
+    steel = '0.15 0.20 0.26 1'
+    white = '0.91 0.94 0.96 1'
+    front = depth / 2
+
+    def visual(label, pose, size, color):
+        box('visual', label, pose, size, color)
+
+    box('collision', 'cabinet_collision', (0, 0, 0.35), (width, depth, 0.70))
+    box('collision', 'worktop_collision', (0, 0, 0.73), (width, depth, 0.06))
+    visual('cabinet', (0, 0, 0.35), (width, depth, 0.70), steel)
+    visual('worktop', (0, 0, 0.73), (width, depth, 0.06), white)
+    for k, side in enumerate((-1, 1)):
+        for drawer in range(3):
+            z = 0.19 + drawer * 0.19
+            visual(f'drawer_{k}_{drawer}', (side * 0.34, front + 0.002, z),
+                   (0.65, 0.004, 0.177), accent)
+            visual(f'handle_{k}_{drawer}', (side * 0.34, front + 0.006, z + 0.04),
+                   (0.22, 0.006, 0.018), steel)
+        visual(f'bay_{k}', (side * 0.55, front + 0.82, 0.003),
+               (0.035, 1.35, 0.002), accent)
+        visual(f'pad_x_{k}', (side * 0.14, front - 0.10, 0.7605),
+               (0.012, 0.18, 0.001), accent)
+        visual(f'pad_y_{k}', (0, front - 0.10 + side * 0.09, 0.7605),
+               (0.29, 0.012, 0.001), accent)
+    # Seven-segment station number on the rear sign, visible from the aisle.
+    visual('sign', (0, -front + 0.02, 0.92), (width, 0.04, 0.32), accent)
+    box('collision', 'sign_collision', (0, -front + 0.02, 0.92), (width, 0.04, 0.32))
+    segments = [(0, 1), (-1, 0.5), (-1, -0.5), (0, -1),
+                (1, -0.5), (1, 0.5), (0, 0)]
+    for i in ('12', '01643', '01623', '5612')[number - 1]:
+        dx, dz = segments[int(i)]
+        visual('digit_' + i, (dx * 0.055, -front + 0.042, 0.92 + dz * 0.11),
+               (0.02, 0.004, 0.11) if dx else (0.11, 0.004, 0.02), white)
+
+
 def add_factory_fixtures(add, fixtures):
     for name, kind, (x, y, width, depth) in fixtures:
         add(f'    <model name="{name}">')
@@ -254,6 +293,8 @@ def add_factory_fixtures(add, fixtures):
             for index, px in enumerate((-width / 3, 0, width / 3)):
                 box('visual', f'bay_label_{index}', (px, -depth / 2 - 0.001, 0.60),
                     (0.10, 0.002, 0.035), '0.94 0.93 0.87 1')
+        elif kind == 'workstation':
+            add_workstation(box, int(name.split('_')[-1]), width, depth)
         else:
             box('collision', 'footprint', (0, 0, 0.5), (width, depth, 1.0))
             box('visual', 'charger_cabinet', (0, 0, 0.5), (width, depth, 1.0), '0.12 0.35 0.30 1')

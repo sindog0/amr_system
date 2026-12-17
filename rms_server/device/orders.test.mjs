@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+import { loadOccupancyMap } from '../map/occupancy-map.mjs';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import Ajv from 'ajv/dist/2020.js';
@@ -8,8 +10,10 @@ import { createOrders } from './orders.mjs';
 const validate = new Ajv().compile(JSON.parse(readFileSync(
   new URL('../../protocols/schema/robot_order.schema.json', import.meta.url), 'utf8',
 )));
-const rack = { type: 'rack' };
-const layout = loadBusinessMap({ rack_a: rack, rack_b: rack, rack_c: rack });
+const map = loadOccupancyMap(fileURLToPath(new URL(
+  '../../robot_client/ros2_ws/src/simulation/factory_world/maps/factory_map.yaml', import.meta.url,
+)));
+const layout = loadBusinessMap(map.fixtures);
 const request = { robot_id: 'test', slot_id: 'RACK-B-L01-C02' };
 const pick = { ...request, type: 'navigate_and_pick' };
 
@@ -53,4 +57,33 @@ test('each pickup column resolves to its own staging pose', async () => {
     stations.add(order.station_id);
   }
   assert.equal(stations.size, 9);
+});
+
+test('workstations route to free floor facing the handover surface', async () => {
+  const stations = layout.stations.filter(s => s.type === 'workstation');
+  assert.equal(stations.length, 4);
+  const [, w, h] = /^P5\s+(\d+)\s+(\d+)\s+255\s/.exec(map.pgm.toString('ascii', 0, 64));
+  const pixels = map.pgm.subarray(-w * h);
+  for (const station of stations) {
+    const orders = createOrders(layout, {
+      canDispatch: () => true, sendOrder: async () => {},
+    }, () => {});
+    const input = { robot_id: 'test', station_id: station.id };
+    assert.equal((await orders.dispatch({ ...input, type: 'navigate_and_pick' }))[0], 400);
+    const [code, order] = await orders.dispatch(input);
+    assert.equal(code, 202);
+    assert.ok(validate(order));
+    const { x_m, y_m, yaw_rad } = order.target;
+    const [row, col, height, width] = station.cells;
+    const cx = Math.round((x_m - map.origin[0]) / map.resolution);
+    const cy = Math.round(h - (y_m - map.origin[1]) / map.resolution);
+    assert.equal(cx, col + width / 2);
+    assert.ok(cy < row && Math.abs(yaw_rad + Math.PI / 2) < 1e-5);
+    for (let y = cy - 12; y <= cy + 12; ++y) {
+      assert.ok(pixels.subarray(y * w + cx - 12, y * w + cx + 13).every(v => v > 205));
+    }
+    assert.equal(pixels[(row + height / 2) * w + cx], 0);
+    assert.equal(station.handover_surface.x_m, x_m);
+    assert.ok(Math.abs(y_m - station.handover_surface.y_m - 0.92) < 1e-6);
+  }
 });
