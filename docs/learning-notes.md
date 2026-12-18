@@ -1,5 +1,7 @@
 # 项目学习笔记
 
+[下次 AI 会话提示词](next-session.md) · 最新学习进度见本文末尾。
+
 ## 第 1 课 · 从一键启动脚本学 Bash
 
 **阅读进度**　已读到 [start_rms_simulation.sh 第 16 行](../robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_rms_simulation.sh#L16)，下次从第 18 行的端口校验继续。
@@ -291,4 +293,38 @@ wait_ready 用于新启动的 Broker 和 RMS。探测失败时检查进程和截
 
 ## 第 2 课 · 机器人仿真启动
 
-从 start_simulation.sh 第 4～13 行开始，先理解 ROS 2 环境与项目工作空间的关系。
+### 1. 从启动入口追到机器人模型
+
+[外层 RMS 脚本](../robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_rms_simulation.sh)默认传入 `SIM_WITH_ARM=gen3` 和 `PICK_MODE=vision`。手动设置 `PICK_MODE=simulation` 可以用仿真真值做对照，帮助排查视觉定位问题。
+
+[内层仿真脚本](../robot_client/ros2_ws/src/bringup/robot_bringup/scripts/start_simulation.sh)独立运行时默认使用纯底盘。曾尝试把内层默认模式改为 vision，结果会触发 Gen3 和 EKF 的前置检查。最终把视觉默认值放在 RMS 入口，保留内层通用默认值。
+
+- 脚本先检查依赖和旧节点，再等 Gazebo 创建服务就绪，生成机器人，等待底盘控制器激活，然后启动定位、导航和抓取。两个任务执行器各自维护忙闲状态，无法靠单个进程里的 BUSY 判断互相排斥。
+- 当前 EKF 使用轮速里程计的前向速度和 IMU 的偏航角速度。直线打滑时仍可能积累位置误差。
+- 普通底盘和 Gen3 重载底盘的 Nav2 轮廓分别约为 0.36 × 0.29 m 和 0.80 × 0.67 m。运输时要检查机械臂与货物是否超出轮廓。动态扩展轮廓是讨论过的方案。
+- 定点测试固定初始位姿，省去导航时间，也减少停车误差对视觉测试的影响。
+
+### 2. 容易混淆的三个操作
+
+| 操作 | 实际效果 |
+|---|---|
+| `export` | 让后续子进程继承变量。子进程修改自己的副本不会改变父进程。即使在同一终端，`bash -c` 也会启动子进程。 |
+| `source install/setup.bash` | 在当前 Shell 加载工作空间环境，不能把修改过的资源复制到 install。 |
+| `colcon build --symlink-install` | 已链接的资源可直接反映源码修改。修改 C++ 后仍需编译和链接，才能更新可执行文件。 |
+
+### 3. Gen3 启动文件
+
+[Gen3 launch](../robot_client/ros2_ws/src/simulation/wheeled_gen3_gazebo/launch/wheeled_gen3_gazebo.launch.py) 展开 Xacro，把夹爪指尖的碰撞网格简化为长方体，再通过 model_xml 复用公共启动文件。外观模型保持原样。
+
+- MoveIt 规划轨迹并管理执行。ros2_control 控制器通过硬件接口驱动关节。规划成功但机械臂没动时，先确认是否发出执行请求，再查控制器、轨迹 Action 和关节反馈。
+- 腕部相机通过 ros_gz_bridge 向 ROS 2 提供图像、相机参数和点云。lazy 模式按订阅需求桥接，减少不必要的转换和传输。
+
+## 第 3 课 · 从腕部点云定位纸箱
+
+[carton_localizer.cpp](../robot_client/ros2_ws/src/perception/robot_pose_estimation/src/carton_localizer.cpp#L44) 订阅 `/wrist_camera/points`。回调只缓存最近 5 帧，每隔 100 ms 的墙钟定时器调用一次 `process()`。这样可以限制处理频率，也给稍晚到达的关节 TF 留出时间。
+
+点云年龄由节点当前时间减去采集时间得到。仿真时应统一时间基准。腕部相机会随关节移动，查询 TF 时要使用采集时刻的位姿。
+
+**当前进度**　已读到 `process()` 开头的逆序遍历、`stamp` 和 `age`。下一题尚未回答。
+
+**为什么优先尝试最新一帧，而不按先进先出（FIFO）处理？** 回答后继续看时间有效性检查、TF 查询失败后的处理和队列清理。
