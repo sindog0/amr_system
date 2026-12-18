@@ -104,6 +104,7 @@ wait_ready "RMS 后台" "$!" rms_ready
 echo "RMS 看板 $rms_url"
 
 SIM_WITH_ARM="${SIM_WITH_ARM:-gen3}" MQTT_BROKER_HOST=127.0.0.1 MQTT_BROKER_PORT="$broker_port" \
+    PICK_MODE="${PICK_MODE:-vision}" \
     "$script_dir/start_simulation.sh" "$@" &
 children+=("$!")
 
