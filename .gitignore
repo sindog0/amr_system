@@ -2,3 +2,18 @@ build/
 install/
 log/
 vendor/
+
+# ROS 1 and ROS 2 recordings, including metadata and split files
+*.bag
+*.bag.active
+*.bag.bz2
+*.bag.lz4
+*.db3
+*.db3-*
+*.db3.zstd
+*.mcap
+*.mcap.zstd
+bags/
+rosbags/
+rosbag*/
+bag[1-4]_*/
