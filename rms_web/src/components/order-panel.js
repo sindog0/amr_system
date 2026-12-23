@@ -15,6 +15,12 @@ const reasons = {
   task_no_longer_active: '车端已无此任务，最终结果未收到',
   mqtt_publish_failed: 'MQTT 发布失败',
 };
+const steps = {
+  NAVIGATE: '导航', NAVIGATE_TO_RACK: '前往货架', DOCK_TO_RACK: '货架对接',
+  DETECT_OBJECT: '识别货物', PLAN_GRASP: '规划抓取', OPEN_GRIPPER: '打开夹爪',
+  PRE_GRASP: '到达预抓位', APPROACH: '接近货物', GRASP: '闭爪',
+  LIFT: '抬升', RETREAT: '回撤', VERIFY_GRASP: '验证夹持',
+};
 const busy = new Set(['submitted', 'accepted', 'executing', 'canceling']);
 
 export function createOrderPanel(onWorkstations = () => {}) {
@@ -42,8 +48,11 @@ export function createOrderPanel(onWorkstations = () => {}) {
     const pickLabels = { executing: '取货执行中', succeeded: '抓取流程完成', failed: '取货失败' };
     const labels = order?.type === 'navigate_and_pick' ? { ...statuses, ...pickLabels } : statuses;
     const label = order?.status_confirmed === false ? '等待车端确认任务状态' : labels[order?.status];
+    const step = steps[order?.step] ?? order?.step;
+    const fault = order?.error_code ? `L${order.severity} ${order.error_code}` : '';
+    const reason = reasons[order?.reason] ?? order?.reason;
     status.textContent = notification || (order
-      ? `${order.slot_id ?? order.station_id} · ${label}${order.reason ? ` · ${reasons[order.reason] ?? order.reason}` : ''}`
+      ? [order.slot_id ?? order.station_id, label, step, fault, reason].filter(Boolean).join(' · ')
       : '暂无指令');
   }
 

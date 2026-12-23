@@ -94,7 +94,8 @@ public:
   [[nodiscard]] PickResult run(
     const PickTarget & target,
     const std::function<bool()> & canceled = {},
-    const std::function<std::optional<std::string>(PickStep)> & verify = {});
+    const std::function<std::optional<std::string>(PickStep)> & verify = {},
+    const std::function<void(PickStep)> & progress = {});
 
 private:
   using GripperAction = control_msgs::action::GripperCommand;                       // 夹爪 Action 类型

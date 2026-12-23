@@ -185,9 +185,24 @@ geometry_msgs::msg::PoseStamped target_pose(
 }
 }  // namespace
 
+const char * step_name(PickStep step)
+{
+  switch (step) {
+    case PickStep::ValidateTarget: return "DETECT_OBJECT";
+    case PickStep::OpenGripper: return "OPEN_GRIPPER";
+    case PickStep::MoveToPregrasp: return "PRE_GRASP";
+    case PickStep::Approach: return "APPROACH";
+    case PickStep::CloseGripper: return "GRASP";
+    case PickStep::Lift: return "LIFT";
+    case PickStep::Retreat: return "RETREAT";
+    case PickStep::VerifyGrasp: return "VERIFY_GRASP";
+  }
+  return "PICK";
+}
+
 PickResult pick_at_dock(
   const rclcpp::Node::SharedPtr & node, const std::string & object_id,
-  const std::function<bool()> & canceled, const std::function<void()> & on_docked)
+  const std::function<bool()> & canceled, const std::function<void(PickStep)> & progress)
 {
   try {
     load_description(node, "robot_description");
@@ -219,7 +234,7 @@ PickResult pick_at_dock(
       throw std::runtime_error("BASE_OUTSIDE_PICK_ENVELOPE_AFTER_DOCK_CORRECTION");
     }
 
-    on_docked();
+    progress(PickStep::ValidateTarget);
     const auto base_from_world = docked.world_from_base.inverse();
     const auto carton = docked.world_from_carton.getOrigin();
     // Rack B is approached from its south side. The tool +Z points into the
@@ -269,7 +284,7 @@ PickResult pick_at_dock(
           };
         FactoryRackScene scene(node);
         scene.load();
-        return picker.run(target, canceled, verify);
+        return picker.run(target, canceled, verify, progress);
       };
 
     auto result = attempt(carton, 0.016, 0.124);
@@ -324,8 +339,9 @@ public:
         future_ = std::async(std::launch::async, [node = worker, handle]() {
           return pick_at_dock(node, handle->get_goal()->object_id,
                  [handle]() {return !rclcpp::ok() || handle->is_canceling();},
-                 [handle]() {
+                 [handle](PickStep step) {
                    auto feedback = std::make_shared<Pick::Feedback>();
+                   feedback->step = step_name(step);
                    feedback->ready_to_pick = true;
                    handle->publish_feedback(feedback);
             });
@@ -338,6 +354,7 @@ public:
           auto result = std::make_shared<Pick::Result>();
           const auto pick = future_.get();
           result->detail = pick.detail;
+          result->step = step_name(pick.step);
           if (active_->is_canceling()) {
             result->detail = "PICK_CANCELED";
             active_->canceled(result);

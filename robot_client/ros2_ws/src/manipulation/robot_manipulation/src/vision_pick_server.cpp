@@ -97,6 +97,7 @@ public:
           if (!work_.valid() || work_.wait_for(0s) != std::future_status::ready) {return;}
           auto result = std::make_shared<Pick::Result>();
           result->detail = work_.get();
+          result->step = step_;
           if (active_->is_canceling()) {
             result->detail = "PICK_CANCELED";
             active_->canceled(result);
@@ -252,8 +253,18 @@ private:
     return actual;
   }
 
+  void progress(const char * step)
+  {
+    step_ = step;
+    auto feedback = std::make_shared<Pick::Feedback>();
+    feedback->step = step_;
+    feedback->ready_to_pick = step_ != "DETECT_OBJECT";
+    active_->publish_feedback(feedback);
+  }
+
   void run()
   {
+    progress("DETECT_OBJECT");
     if (holding_) {throw std::runtime_error("GRIPPER_ALREADY_HOLDING");}
     const auto slot = robot_interfaces::pick_slot(active_->get_goal()->object_id);
     auto localizer = std::make_shared<rclcpp::AsyncParametersClient>(shared_from_this(), "/carton_localizer");
@@ -317,29 +328,35 @@ private:
       std::swap(rack[1], rack[slot.level]);
     }
     const auto goals = generate_grasp(carton.pose, config_);
-    auto feedback = std::make_shared<Pick::Feedback>();
-    feedback->ready_to_pick = true;
-    active_->publish_feedback(feedback);
+    progress("PLAN_GRASP");
     RCLCPP_INFO(get_logger(), "Vision target %.4f %.4f %.4f",
       carton.pose.position.x, carton.pose.position.y, carton.pose.position.z);
     const GraspExecution execution{
       [&](const ArmPath & pre, const ArmPath & approach) {
+        progress("OPEN_GRIPPER");
         command(0.0);
+        progress("PRE_GRASP");
         move(pre, "PREGRASP");
+        progress("APPROACH");
         move(approach, "APPROACH");
+        progress("GRASP");
         command(grip_ - 0.05);
         held_ = command(grip_ + 0.05, true);
         holding_ = true;
         return held_;
       },
       [&](const ArmPath & lift, const ArmPath & retreat) {
+        progress("LIFT");
         move(lift, "LIFT");
+        progress("RETREAT");
         move(retreat, "RETREAT");
+        progress("VERIFY_GRASP");
         check();
       }};
     plan_grasp(shared_from_this(), *check(), goals, rack, carton, grip_, &execution);
   }
 
+  std::string step_;
   GraspConfig config_;
   std::array<double, 3> dims_;
   double grip_, settled_ = 0, held_ = 0, still_ = 0, odom_stamp_ = 0;

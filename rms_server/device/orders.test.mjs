@@ -87,3 +87,25 @@ test('workstations route to free floor facing the handover surface', async () =>
     assert.ok(Math.abs(y_m - station.handover_surface.y_m - 0.92) < 1e-6);
   }
 });
+
+test('failed step and fault survive both MQTT ack and snapshot recovery', async () => {
+  for (const route of ['ack', 'snapshot']) {
+    const orders = createOrders(layout, {
+      canDispatch: () => true, sendOrder: async () => {},
+    }, () => {});
+    const [, order] = await orders.dispatch(pick);
+    const metadata = {
+      order_id: order.order_id, lifecycle: 'FAILED', step: 'LIFT',
+      error_code: 'ARM_004', severity: 3, nav_error_code: 0,
+    };
+    if (route === 'ack') {
+      orders.receive({ ...metadata, robot_id: 'test', status: 'failed',
+        reason: 'LIFT_END_STATE_MISMATCH', timestamp: new Date().toISOString() });
+    } else {
+      orders.reconcile('test', { ...metadata, state: 'FAILED', detail: 'LIFT_END_STATE_MISMATCH' });
+    }
+    const result = orders.get(order.order_id);
+    assert.equal(result.status, 'failed');
+    for (const [key, value] of Object.entries(metadata)) assert.equal(result[key], value);
+  }
+});

@@ -61,7 +61,8 @@ PickExecutor::PickExecutor(
 PickResult PickExecutor::run(
   const PickTarget & target,
   const std::function<bool()> & canceled,
-  const std::function<std::optional<std::string>(PickStep)> & verify)
+  const std::function<std::optional<std::string>(PickStep)> & verify,
+  const std::function<void(PickStep)> & progress)
 {
   PickStep step = PickStep::ValidateTarget;
 
@@ -71,6 +72,7 @@ PickResult PickExecutor::run(
     }
 
     step = PickStep::OpenGripper;
+    if (progress) {progress(step);}
     if (canceled && canceled()) {
       return {PickOutcome::Canceled, step, "PICK_CANCELED"};
     }
@@ -79,6 +81,7 @@ PickResult PickExecutor::run(
     }
 
     step = PickStep::MoveToPregrasp;
+    if (progress) {progress(step);}
     if (canceled && canceled()) {
       return {PickOutcome::Canceled, step, "PICK_CANCELED"};
     }
@@ -90,6 +93,7 @@ PickResult PickExecutor::run(
     }
 
     step = PickStep::Approach;
+    if (progress) {progress(step);}
     if (canceled && canceled()) {
       return {PickOutcome::Canceled, step, "PICK_CANCELED"};
     }
@@ -98,6 +102,7 @@ PickResult PickExecutor::run(
     }
 
     step = PickStep::CloseGripper;
+    if (progress) {progress(step);}
     if (canceled && canceled()) {
       return {PickOutcome::Canceled, step, "PICK_CANCELED"};
     }
@@ -108,6 +113,7 @@ PickResult PickExecutor::run(
     }
 
     step = PickStep::Lift;
+    if (progress) {progress(step);}
     if (canceled && canceled()) {
       return {PickOutcome::Canceled, step, "PICK_CANCELED"};
     }
@@ -124,6 +130,7 @@ PickResult PickExecutor::run(
     }
 
     step = PickStep::Retreat;
+    if (progress) {progress(step);}
     if (canceled && canceled()) {
       return {PickOutcome::Canceled, step, "PICK_CANCELED"};
     }

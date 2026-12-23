@@ -9,6 +9,11 @@
     "status": {
       "enum": ["accepted", "executing", "canceling", "succeeded", "failed", "rejected", "canceled", "cancel_rejected"]
     },
+    "lifecycle": {"type": "string"},
+    "step": {"type": "string"},
+    "error_code": {"type": "string"},
+    "severity": {"type": "integer", "minimum": 0, "maximum": 4},
+    "nav_error_code": {"type": "integer", "minimum": 0, "maximum": 65535},
     "reason": {"type": "string"},
     "timestamp": {"type": "string", "format": "date-time"}
   },

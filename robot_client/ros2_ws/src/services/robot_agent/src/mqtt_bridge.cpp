@@ -248,10 +248,18 @@ private:
     }
   }
 
-  void feedback(const std::string & id, const char * status, const char * reason = "")
+  static Json task_metadata(const TaskStatus & task)
+  {
+    return {{"lifecycle", task.lifecycle}, {"step", task.step}, {"error_code", task.error_code},
+      {"severity", task.severity}, {"nav_error_code", task.nav_error_code}};
+  }
+
+  void feedback(const std::string & id, const char * status, const char * reason = "",
+    const TaskStatus * task = nullptr)
   {
     Json event = {{"robot_id", robot_id_}, {"order_id", id}, {"status", status},
       {"reason", reason}, {"timestamp", timestamp()}};
+    if (task) {event.update(task_metadata(*task));}
     if (seen_.find(id) == seen_.end()) {
       history_.push_back(id);
       if (history_.size() > 256) {
@@ -430,35 +438,36 @@ private:
     const auto & state = task.state;
     const auto previous = seen_.find(id);
     if (state == "DOCKING" || state == "PICKING") {
-      if (previous == seen_.end() || previous->second["reason"] != state) {
-        feedback(id, "executing", state.c_str());
+      if (previous == seen_.end() || previous->second["reason"] != state ||
+        previous->second.value("step", "") != task.step) {
+        feedback(id, "executing", state.c_str(), &task);
       }
       return;
     }
     if (state == "NAVIGATING") {
       if (previous == seen_.end()) {
-        feedback(id, "accepted");
-        feedback(id, "executing");
+        feedback(id, "accepted", "", &task);
+        feedback(id, "executing", "", &task);
       } else if (previous->second["status"] == "canceling") {
-        feedback(id, "executing", "nav2_cancel_rejected");
+        feedback(id, "executing", "nav2_cancel_rejected", &task);
       }
       return;
     }
     if (state == "CANCELING") {
       if (previous == seen_.end() || previous->second["status"] != "canceling") {
-        feedback(id, "canceling");
+        feedback(id, "canceling", "", &task);
       }
       return;
     }
     if (state == "SUCCEEDED") {
-      feedback(id, "succeeded", task.detail.c_str());
+      feedback(id, "succeeded", task.detail.c_str(), &task);
     } else if (state == "CANCELED") {
-      feedback(id, "canceled");
+      feedback(id, "canceled", "", &task);
     } else if (state == "FAILED") {
       if (task.detail == "NAV2_REJECTED") {
-        feedback(id, "rejected", "nav2_rejected");
+        feedback(id, "rejected", "nav2_rejected", &task);
       } else {
-        feedback(id, "failed", task.detail.empty() ? "nav2_failed" : task.detail.c_str());
+        feedback(id, "failed", task.detail.empty() ? "nav2_failed" : task.detail.c_str(), &task);
       }
     } else {
       return;
@@ -516,6 +525,7 @@ private:
       state["task"] = last_task_->task_id.empty() ? Json(nullptr) : Json{
         {"order_id", last_task_->task_id}, {"state", last_task_->state},
         {"detail", last_task_->detail}};
+      if (!last_task_->task_id.empty()) {state["task"].update(task_metadata(*last_task_));}
     }
     mosquitto_property * properties = nullptr;
     if (mosquitto_property_add_int32(&properties, MQTT_PROP_MESSAGE_EXPIRY_INTERVAL, 5) ==

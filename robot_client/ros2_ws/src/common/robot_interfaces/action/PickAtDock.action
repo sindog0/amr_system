@@ -2,6 +2,8 @@
 string object_id
 ---
 string detail
+string step
 ---
 # True once the stationary base and reachable object have been checked.
 bool ready_to_pick
+string step

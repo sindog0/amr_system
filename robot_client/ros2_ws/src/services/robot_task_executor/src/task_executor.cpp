@@ -1,5 +1,8 @@
 #include <robot_interfaces/pick_slot.hpp>
 #include <atomic>
+#include <mutex>
+#include <vector>
+#include <robot_interfaces/msg/fault_event.hpp>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -26,6 +29,7 @@ class TaskExecutor : public rclcpp::Node
   using Navigate = nav2_msgs::action::NavigateToPose;
   using GoalHandle = rclcpp_action::ClientGoalHandle<Navigate>;
   using CancelResponse = rclcpp_action::Client<Navigate>::CancelResponse;
+  using Event = robot_interfaces::msg::FaultEvent;
   using Status = robot_interfaces::msg::TaskStatus;
   using Submit = robot_interfaces::srv::SubmitTask;
   using Cancel = robot_interfaces::srv::CancelTask;
@@ -36,6 +40,12 @@ class TaskExecutor : public rclcpp::Node
   using TaskType = robot_task_executor::TaskType;
   using PickResult = robot_task_executor::PickResult;
   using PickOutcome = robot_task_executor::PickOutcome;
+
+  struct Progress
+  {
+    std::mutex mutex;
+    std::vector<std::string> pending;
+  };
 
   struct ActiveTask
   {
@@ -56,11 +66,12 @@ public:
     nav_ = rclcpp_action::create_client<Navigate>(this, "navigate_to_pose");
     status_pub_ = create_publisher<Status>(
       "robot/tasks/status", rclcpp::QoS(10).transient_local());
+    fault_pub_ = create_publisher<Event>("robot/faults/events", rclcpp::QoS(50).transient_local());
     status_timer_ = create_wall_timer(std::chrono::seconds(1), [this]() {
           if (active_) {
             status_pub_->publish(to_status(active_->task));
           } else {
-            status_pub_->publish(last_finished_ ? to_status(*last_finished_) : Status{});
+            status_pub_->publish(last_finished_ ? to_status(*last_finished_) : to_status(Task{"", TaskStep::Navigate}));
           }
     });
     submit_srv_ = create_service<Submit>(
@@ -81,38 +92,6 @@ public:
   }
 
 private:
-  static Status to_status(const Task & task)
-  {
-    // Keep the existing ROS status strings at the message boundary.
-    Status status;
-    status.task_id = task.id;
-    status.distance_remaining = task.distance_remaining;
-    status.nav_error_code = task.nav_error_code;
-    status.detail = task.detail;
-
-    switch (task.phase) {
-      case TaskPhase::WaitingForStepAcceptance:
-        if (task.step == TaskStep::Navigate) {
-          status.state = "WAITING_NAV_ACCEPT";
-        }
-        break;
-      case TaskPhase::Running:
-        if (task.step == TaskStep::Navigate) {
-          status.state = "NAVIGATING";
-        } else if (task.step == TaskStep::Dock) {
-          status.state = "DOCKING";
-        } else {
-          status.state = "PICKING";
-        }
-        break;
-      case TaskPhase::Canceling: status.state = "CANCELING"; break;
-      case TaskPhase::Succeeded: status.state = "SUCCEEDED"; break;
-      case TaskPhase::Failed: status.state = "FAILED"; break;
-      case TaskPhase::Canceled: status.state = "CANCELED"; break;
-    }
-    return status;
-  }
-
   bool is_active(const std::string & id) const
   {
     return active_ && active_->task.id == id;
@@ -121,10 +100,24 @@ private:
   void transition(TaskPhase phase, const std::string & detail = "")
   {
     auto & task = active_->task;
-    task.phase = phase;
-    task.detail = detail;
+    if (!advance(task, phase, detail)) {
+      throw std::logic_error("Invalid task lifecycle transition");
+    }
     const auto status = to_status(task);
     status_pub_->publish(status);
+    if (!task.fault.code.empty()) {
+      Event event;
+      event.stamp = now();
+      event.task_id = status.task_id;
+      event.lifecycle = status.lifecycle;
+      event.step = status.step;
+      event.source = task.fault.source;
+      event.error_code = status.error_code;
+      event.severity = status.severity;
+      event.nav_error_code = status.nav_error_code;
+      event.detail = status.detail;
+      fault_pub_->publish(event);
+    }
     RCLCPP_INFO(
       get_logger(), "Task %s: %s %s", task.id.c_str(), status.state.c_str(), detail.c_str());
   }
@@ -188,7 +181,7 @@ private:
       nullptr};
     active_->task.type = pick ? TaskType::NavigateAndPick : TaskType::Navigate;
     active_->task.pick_target_id = robot_interfaces::pick_slot(request.pick_target_id).object;
-    transition(TaskPhase::WaitingForStepAcceptance);
+    transition(TaskPhase::Accepted);
 
     Navigate::Goal goal;
     goal.pose.header.frame_id = "map";
@@ -271,13 +264,16 @@ private:
     active_->task.distance_remaining = 0.0F;
     try {
       pick_cancel_ = std::make_shared<std::atomic_bool>(false);
-      dock_complete_ = std::make_shared<std::atomic_bool>(false);
+      progress_ = std::make_shared<Progress>();
       pick_future_ = std::async(std::launch::async,
           [node = pick_node_, object_id = active_->task.pick_target_id,
-          cancel = pick_cancel_, dock_complete = dock_complete_]() {
+          cancel = pick_cancel_, progress = progress_]() {
             return robot_task_executor::pick_at_dock(node, object_id, [cancel]() {
                      return cancel->load() || !rclcpp::ok();
-          }, [dock_complete]() {dock_complete->store(true);});
+          }, [progress](const std::string & step) {
+              std::lock_guard lock(progress->mutex);
+              progress->pending.push_back(step);
+            });
         });
       transition(TaskPhase::Running, "NAVIGATION_SUCCEEDED_STARTING_APRILTAG_DOCKING");
     } catch (const std::exception & error) {
@@ -290,15 +286,20 @@ private:
     if (!pick_future_.valid()) {
       return;
     }
-    if (active_->task.step == TaskStep::Dock && dock_complete_->load()) {
-      active_->task.step = TaskStep::Pick;
-      if (!active_->cancel_requested) {
-        transition(TaskPhase::Running, "APRILTAG_DOCK_SUCCEEDED_STARTING_PICK");
-      }
+    const bool done = pick_future_.wait_for(std::chrono::seconds(0)) == std::future_status::ready;
+    std::vector<std::string> steps;
+    {
+      std::lock_guard lock(progress_->mutex);
+      steps.swap(progress_->pending);
     }
-    if (pick_future_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
-      return;
+    auto & task = active_->task;
+    for (const auto & step : steps) {
+      if (task.step == TaskStep::Pick && task.pick_step == step) {continue;}
+      task.step = TaskStep::Pick;
+      task.pick_step = step;
+      if (!active_->cancel_requested) {transition(TaskPhase::Running);}
     }
+    if (!done) {return;}
     try {
       const auto result = pick_future_.get();
       if (result.outcome == PickOutcome::Succeeded) {
@@ -370,7 +371,8 @@ private:
   rclcpp::Node::SharedPtr pick_node_;
   rclcpp::TimerBase::SharedPtr pick_timer_;
   std::shared_ptr<std::atomic_bool> pick_cancel_;
-  std::shared_ptr<std::atomic_bool> dock_complete_;
+  std::shared_ptr<Progress> progress_;
+  rclcpp::Publisher<Event>::SharedPtr fault_pub_;
   std::future<PickResult> pick_future_;
 };
 

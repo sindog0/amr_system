@@ -131,7 +131,7 @@ void verify_visual_alignment(const rclcpp::Node::SharedPtr & node)
 
 PickResult pick_at_dock(
   const rclcpp::Node::SharedPtr & node, const std::string & object_id,
-  const std::function<bool()> & canceled, const std::function<void()> & on_docked)
+  const std::function<bool()> & canceled, const std::function<void(const std::string &)> & progress)
 {
   using Pick = robot_interfaces::action::PickAtDock;
   using Client = rclcpp_action::Client<Pick>;
@@ -146,13 +146,12 @@ PickResult pick_at_dock(
   if (canceled()) {
     return {PickOutcome::Canceled, "PICK_CANCELED"};
   }
+  progress("DETECT_OBJECT");
   Pick::Goal goal;
   goal.object_id = object_id;
   Client::SendGoalOptions options;
-  options.feedback_callback = [on_docked](auto, const auto & feedback) {
-      if (feedback->ready_to_pick) {
-        on_docked();
-      }
+  options.feedback_callback = [progress](auto, const auto & feedback) {
+      if (!feedback->step.empty()) {progress(feedback->step);}
     };
   auto acceptance = client->async_send_goal(goal, options);
   while (acceptance.wait_for(100ms) != std::future_status::ready) {
@@ -179,6 +178,7 @@ PickResult pick_at_dock(
   if (!result.result) {
     return {PickOutcome::Failed, "PICK_RESULT_MISSING"};
   }
+  if (!result.result->step.empty()) {progress(result.result->step);}
   if (result.code == rclcpp_action::ResultCode::SUCCEEDED) {
     return {PickOutcome::Succeeded, result.result->detail};
   }

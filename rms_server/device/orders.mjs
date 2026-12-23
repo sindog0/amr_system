@@ -3,6 +3,12 @@ import { randomUUID } from 'node:crypto';
 const terminal = new Set(['succeeded', 'failed', 'rejected', 'canceled', 'interrupted']);
 const rank = { submitted: 0, accepted: 1, executing: 2, canceling: 3 };
 
+function copyTaskFields(record, task) {
+  for (const key of ['lifecycle', 'step', 'error_code', 'severity', 'nav_error_code']) {
+    if (Object.hasOwn(task, key)) record[key] = task[key];
+  }
+}
+
 export function createOrders(layout, telemetry, onChange) {
   const records = new Map();
   const latest = new Map();
@@ -116,6 +122,7 @@ export function createOrders(layout, telemetry, onChange) {
         event.reason === 'nav2_cancel_rejected';
       const eventRank = rank[event.status] ?? Infinity;
       if (!cancelRejected && eventRank < rank[record.status]) return;
+      copyTaskFields(record, event);
       update(record, event.status, event.reason, event.timestamp);
     },
     reconcile(robotId, task) {
@@ -130,6 +137,7 @@ export function createOrders(layout, telemetry, onChange) {
       }
 
       const timestamp = new Date().toISOString();
+      copyTaskFields(record, task);
       switch (task.state) {
         case 'SUCCEEDED':
           update(record, 'succeeded', task.detail || '', timestamp);
